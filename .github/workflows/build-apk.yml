@@ -1,0 +1,99 @@
+==============================================================================
+
+Invert Sheet Pro — Automated Android APK Builder (Capacitor 7)
+
+==============================================================================
+
+1. Upload invert_sheet_app.html to the root of your repo.
+
+2. Create .github/workflows/build-apk.yml with this file's contents.
+
+3. Open the "Actions" tab -> "Build Invert Sheet Pro APK" -> "Run workflow".
+
+4. After ~3 minutes, download InvertSheetPro-APK from the run summary,
+
+unzip it, and copy InvertSheetPro.apk onto your Android tablets.
+
+==============================================================================
+
+name: Build Invert Sheet Pro APK
+
+on:
+workflow_dispatch:
+push:
+paths:
+- 'invert_sheet_app.html'
+- 'index.html'
+- '.github/workflows/build-apk.yml'
+
+jobs:
+build-android-apk:
+runs-on: ubuntu-latest
+
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v4
+
+  - name: Setup Node.js 22
+    uses: actions/setup-node@v4
+    with:
+      node-version: '22'
+
+  - name: Setup Java 21 (required by Capacitor 7 / Android Gradle Plugin)
+    uses: actions/setup-java@v4
+    with:
+      distribution: 'temurin'
+      java-version: '21'
+
+  - name: Prepare web assets (www/index.html)
+    run: |
+      mkdir -p www
+      if [ -f "invert_sheet_app.html" ]; then
+        cp invert_sheet_app.html www/index.html
+      elif [ -f "index.html" ]; then
+        cp index.html www/index.html
+      else
+        echo "ERROR: Could not find invert_sheet_app.html or index.html in repo root."
+        exit 1
+      fi
+
+  - name: Initialize Capacitor 7 & Native Android Plugins
+    run: |
+      npm init -y
+      npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7 @capacitor/app@7
+
+  - name: Write Capacitor Configuration
+    run: |
+      cat << 'EOF' > capacitor.config.json
+      {
+        "appId": "com.invertsheetpro.field",
+        "appName": "Invert Sheet Pro",
+        "webDir": "www",
+        "android": {
+          "allowMixedContent": false
+        }
+      }
+      EOF
+
+  - name: Generate Android Project & Sync Plugins
+    run: |
+      npx cap add android
+      npx cap sync android
+
+  - name: Compile Android APK (Debug-Signed for Direct Tablet Sideload)
+    working-directory: android
+    run: |
+      chmod +x gradlew
+      ./gradlew assembleDebug
+
+  - name: Package APK Artifact
+    run: |
+      cp android/app/build/outputs/apk/debug/app-debug.apk InvertSheetPro.apk
+      ls -lh InvertSheetPro.apk
+
+  - name: Upload InvertSheetPro.apk
+    uses: actions/upload-artifact@v4
+    with:
+      name: InvertSheetPro-APK
+      path: InvertSheetPro.apk
+      retention-days: 30
