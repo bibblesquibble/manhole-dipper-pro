@@ -1,10 +1,11 @@
 {
-"name": "Build Invert Sheet Pro APK",
+"name": "Build Manhole Dipper Pro APK",
 "on": {
 "workflow_dispatch": {},
 "push": {
 "paths": [
 "invert_sheet_app.html",
+"manhole_dipper_pro.html",
 "index.html",
 ".github/workflows/build-apk.yml"
 ]
@@ -35,15 +36,15 @@
 },
 {
 "name": "Prepare web assets",
-"run": "mkdir -p www && if [ -f invert_sheet_app.html ]; then cp invert_sheet_app.html www/index.html; elif [ -f index.html ]; then cp index.html www/index.html; else echo 'ERROR: Could not find invert_sheet_app.html or index.html in repo root.' && exit 1; fi"
+"run": "mkdir -p www && if [ -f invert_sheet_app.html ]; then cp invert_sheet_app.html www/index.html; elif [ -f manhole_dipper_pro.html ]; then cp manhole_dipper_pro.html www/index.html; elif [ -f index.html ]; then cp index.html www/index.html; else echo 'ERROR: Could not find invert_sheet_app.html, manhole_dipper_pro.html, or index.html in repo root.' && exit 1; fi"
 },
 {
 "name": "Initialize Capacitor 7 and Plugins",
 "run": "npm init -y && npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7 @capacitor/app@7"
 },
 {
-"name": "Write Capacitor Configuration",
-"run": "node -e "require('fs').writeFileSync('capacitor.config.json', JSON.stringify({appId:'com.invertsheetpro.field',appName:'Invert Sheet Pro',webDir:'www',android:{allowMixedContent:false}}, null, 2))""
+"name": "Configure Capacitor Project",
+"run": "npx cap init 'Manhole Dipper Pro' com.manholedipperpro.field --web-dir www"
 },
 {
 "name": "Generate Android Project and Sync Plugins",
@@ -56,14 +57,14 @@
 },
 {
 "name": "Package APK Artifact",
-"run": "cp android/app/build/outputs/apk/debug/app-debug.apk InvertSheetPro.apk && ls -lh InvertSheetPro.apk"
+"run": "cp android/app/build/outputs/apk/debug/app-debug.apk ManholeDipperPro.apk && ls -lh ManholeDipperPro.apk"
 },
 {
-"name": "Upload InvertSheetPro.apk",
+"name": "Upload ManholeDipperPro.apk",
 "uses": "actions/upload-artifact@v4",
 "with": {
-"name": "InvertSheetPro-APK",
-"path": "InvertSheetPro.apk",
+"name": "ManholeDipperPro-APK",
+"path": "ManholeDipperPro.apk",
 "retention-days": 30
 }
 }
