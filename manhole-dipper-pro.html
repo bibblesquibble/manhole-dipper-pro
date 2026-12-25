@@ -1043,6 +1043,228 @@
     }
 
     /* =========================================================================
+       6B. FIELD PHOTOS SUBSYSTEM (Grid, Controls, Storage Badge & Viewer Modal)
+       ========================================================================= */
+    .photo-storage-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      border-radius: var(--radius-sm);
+      background: #f1f5f9;
+      border: 1px solid var(--border-light);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      word-break: break-word;
+    }
+
+    .photo-storage-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      background: #e2e8f0;
+      color: #1e293b;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    .photo-storage-badge.disk {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .photo-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .photo-tag-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 190px;
+      min-width: 0;
+    }
+
+    .photo-tag-wrap label {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .photo-tag-wrap .select {
+      min-height: 40px;
+      padding: 6px 8px;
+      font-size: 14px;
+      min-width: 0;
+    }
+
+    .photo-toolbar-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .photo-empty {
+      grid-column: 1 / -1;
+      padding: 18px 12px;
+      text-align: center;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .photo-card {
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      border: 1.5px solid var(--border-light);
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      overflow: hidden;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .photo-card:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .photo-card-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #0f172a;
+      overflow: hidden;
+    }
+
+    .photo-card-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-card-seq {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background: rgba(15, 23, 42, 0.82);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .photo-card-body {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .photo-tag-pill {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .photo-card-caption {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .photo-card-path {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+      line-height: 1.25;
+    }
+
+    .photo-modal-img-wrap {
+      width: 100%;
+      max-height: 46vh;
+      background: #0f172a;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .photo-modal-img {
+      max-width: 100%;
+      max-height: 46vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .photo-modal-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-wrap: anywhere;
+    }
+
+    .photo-modal-warn {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--warning-text);
+      background: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+    }
+
+    /* =========================================================================
        7. RESPONSIVE BREAKPOINTS (Tablet & Mobile Card Layout)
        ========================================================================= */
     @media (pointer: coarse), (max-width: 960px) {
@@ -1140,6 +1362,18 @@
         border-radius: var(--radius-sm);
         padding: 6px 10px !important;
         margin-top: 4px;
+      }
+
+      .photo-grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      }
+
+      .photo-toolbar-btns {
+        width: 100%;
+      }
+
+      .photo-toolbar-btns .btn {
+        flex: 1 1 calc(50% - 4px);
       }
     }
   </style>
@@ -1446,6 +1680,42 @@
           </div>
         </div>
       </section>
+
+      <!-- Section 6: Field Photos (Strictly Excluded from 4-Up PDF) -->
+      <section class="card" id="section-field-photos">
+        <h2 class="card-title">
+          <span>Field Photos (<span id="photo-count-badge">0</span>)</span>
+          <span class="card-subtitle">Excluded from 4-Up PDF &middot; Organized .zip Export</span>
+        </h2>
+
+        <div id="photo-storage-status" class="photo-storage-bar">
+          <span>Storage:</span>
+          <span class="photo-storage-badge">App Storage (export via .zip)</span>
+        </div>
+
+        <div class="photo-toolbar">
+          <div class="photo-tag-wrap">
+            <label for="photo-tag-select">Shot Tag</label>
+            <select id="photo-tag-select" class="select" aria-label="Shot Tag">
+              <option value="Cover / Lid">Cover / Lid</option>
+              <option value="Interior / Invert">Interior / Invert</option>
+              <option value="Area / Context">Area / Context</option>
+              <option value="Condition / Issue">Condition / Issue</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="photo-toolbar-btns">
+            <button id="btn-take-photo" type="button" class="btn btn-primary btn-sm">Take Photo</button>
+            <button id="btn-gallery-photo" type="button" class="btn btn-outline btn-sm">Add from Gallery</button>
+            <button id="btn-export-struct-photos" type="button" class="btn btn-outline btn-sm">Export Photos</button>
+            <button id="btn-export-job-photos" type="button" class="btn btn-success btn-sm">Export Job Photos (.zip)</button>
+          </div>
+          <input id="input-camera-photo" type="file" accept="image/*" capture="environment" class="hidden" />
+          <input id="input-gallery-photo" type="file" accept="image/*" multiple class="hidden" />
+        </div>
+
+        <div id="photo-grid" class="photo-grid"></div>
+      </section>
     </main>
   </div>
 
@@ -1496,12 +1766,51 @@
     </div>
   </div>
 
-  <!-- PDF Progress Modal -->
+  <!-- PDF / Photo ZIP Progress Modal -->
   <div id="modal-progress" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
-      <h3 class="modal-title">Generating 4-Up Offline PDF</h3>
+      <h3 id="progress-title" class="modal-title">Generating 4-Up Offline PDF</h3>
       <div id="progress-status" style="font-size:13.5px; font-weight:700; color:#334155;">Preparing pages...</div>
       <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- Full-Size Field Photo Viewer & Editor Modal -->
+  <div id="modal-photo-viewer" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card wide">
+      <h3 id="photo-modal-title" class="modal-title">Field Photo</h3>
+      <div class="photo-modal-img-wrap">
+        <img id="photo-modal-img" class="photo-modal-img" alt="Field photo preview" />
+      </div>
+      <div id="photo-modal-thumb-warn" class="photo-modal-warn hidden">
+        Showing thumbnail preview only &mdash; full-resolution original is not stored on this device.
+      </div>
+      <div class="photo-modal-meta">
+        <div><strong>Organized Path:</strong> <span id="photo-modal-path">—</span></div>
+        <div><strong>Storage:</strong> <span id="photo-modal-storage" class="photo-storage-badge">App Storage (export via .zip)</span></div>
+        <div><strong>Captured:</strong> <span id="photo-modal-time">—</span> &middot; <span id="photo-modal-dims">—</span></div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="photo-modal-tag">Shot Tag</label>
+          <select id="photo-modal-tag" class="select">
+            <option value="Cover / Lid">Cover / Lid</option>
+            <option value="Interior / Invert">Interior / Invert</option>
+            <option value="Area / Context">Area / Context</option>
+            <option value="Condition / Issue">Condition / Issue</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="photo-modal-caption">Caption</label>
+          <input id="photo-modal-caption" type="text" class="input" placeholder="Optional caption or defect note" autocomplete="off" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="photo-modal-delete" type="button" class="btn btn-danger" style="margin-right:auto;">Delete Photo</button>
+        <button id="photo-modal-close" type="button" class="btn btn-outline">Close</button>
+        <button id="photo-modal-save" type="button" class="btn btn-primary">Save Changes</button>
+      </div>
     </div>
   </div>
 
@@ -1525,7 +1834,7 @@
         Runs strictly in isolated memory — never writes to your real jobs database.
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:6px;">
-        <button id="dev-run-unit" type="button" class="btn btn-primary btn-sm">Run 7 Core Unit Tests</button>
+        <button id="dev-run-unit" type="button" class="btn btn-primary btn-sm">Run 8 Core Unit Tests</button>
         <button id="dev-bench-50" type="button" class="btn btn-outline btn-sm">PDF Bench: 50 Structs</button>
         <button id="dev-bench-100" type="button" class="btn btn-outline btn-sm">PDF Bench: 100 Structs</button>
         <button id="dev-bench-200" type="button" class="btn btn-outline btn-sm">PDF Bench: 200 Structs</button>
@@ -1552,12 +1861,18 @@
          ----------------------------------------------------------------------- */
       const DB_NAME = 'invert_sheet_pro_v2';
       const DB_STORE = 'kv';
+      const PHOTO_STORE = 'photos';
       const DB_KEY = 'db';
       const LS_KEY = 'invert_sheet_pro_db_v2';
       const LEGACY_LS_KEY = 'invert_sheet_pro_db_v1';
       const UI_KEY = 'invert_sheet_pro_ui_v2';
       const CHANNEL_NAME = 'invert_sheet_pro_sync_v2';
       const IDB_TIMEOUT_MS = 3500;
+      const MAX_PHOTO_MEM_ENTRIES = 3;
+      const PHOTO_MAX_DIM = 1600;
+      const PHOTO_THUMB_DIM = 360;
+      const PHOTO_TAGS = ['Cover / Lid', 'Interior / Invert', 'Area / Context', 'Condition / Issue', 'Other'];
+      const PHOTO_TAG_SET = new Set(PHOTO_TAGS);
       const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
       const STRUCT_TYPE_SET = new Set([
@@ -1631,6 +1946,16 @@
       let detailPad = null;
       let areaPad = null;
 
+      // Field Photos memory LRU cache (capped at 3 entries when IndexedDB PHOTO_STORE is active),
+      // double-tap locks, and cold-start Android camera restoration buffer
+      const photoMemStore = new Map();
+      let activeViewerPhotoId = '';
+      let isCapturingPhoto = false;
+      let isExportingPhotos = false;
+      let appHydrated = false;
+      let nativeHooksRegistered = false;
+      const pendingRestoredPhotos = [];
+
       /* -----------------------------------------------------------------------
          3. DATA FACTORIES, NORMALIZERS & HELPERS
          ----------------------------------------------------------------------- */
@@ -1692,7 +2017,41 @@
           flowline: false,
           notes: '',
           detailImg: '',
-          areaImg: ''
+          areaImg: '',
+          photos: []
+        };
+      }
+
+      function normalizePhoto(raw, idx) {
+        const seqNum = (raw && typeof raw.seq === 'number' && raw.seq > 0)
+          ? Math.floor(raw.seq)
+          : ((raw && typeof raw.sequence === 'number' && raw.sequence > 0) ? Math.floor(raw.sequence) : (idx + 1));
+        const rawTag = raw && typeof raw.tag === 'string' ? raw.tag.trim() : '';
+        const tag = PHOTO_TAG_SET.has(rawTag) ? rawTag : 'Cover / Lid';
+        const capturedAt = (raw && typeof raw.capturedAt === 'string' && raw.capturedAt.trim())
+          ? raw.capturedAt.trim()
+          : ((raw && typeof raw.timestamp === 'string' && raw.timestamp.trim()) ? raw.timestamp.trim() : new Date().toISOString());
+        const diskPath = (raw && typeof raw.diskPath === 'string' && raw.diskPath.trim()) ? raw.diskPath.trim() : '';
+        const storageMode = (diskPath && raw && raw.storageMode === 'disk') ? 'disk' : 'app';
+        return {
+          id: (raw && typeof raw.id === 'string' && raw.id.trim())
+            ? raw.id.trim()
+            : ('p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
+          tag: tag,
+          caption: raw && raw.caption != null ? String(raw.caption) : '',
+          capturedAt: capturedAt,
+          timestamp: capturedAt,
+          seq: seqNum,
+          sequence: seqNum,
+          filename: raw && typeof raw.filename === 'string' ? raw.filename : '',
+          relPath: raw && typeof raw.relPath === 'string' ? raw.relPath : '',
+          thumbDataUrl: cleanImageDataURL(raw && raw.thumbDataUrl),
+          mimeType: 'image/jpeg',
+          width: raw && typeof raw.width === 'number' && raw.width > 0 ? Math.round(raw.width) : 0,
+          height: raw && typeof raw.height === 'number' && raw.height > 0 ? Math.round(raw.height) : 0,
+          sizeBytes: raw && typeof raw.sizeBytes === 'number' && raw.sizeBytes > 0 ? Math.round(raw.sizeBytes) : 0,
+          diskPath: storageMode === 'disk' ? diskPath : '',
+          storageMode: storageMode
         };
       }
 
@@ -1843,6 +2202,9 @@
         st.notes = raw.notes == null ? '' : String(raw.notes);
         st.detailImg = cleanImageDataURL(raw.detailImg);
         st.areaImg = cleanImageDataURL(raw.areaImg);
+        st.photos = Array.isArray(raw.photos)
+          ? raw.photos.filter(function (p) { return p && typeof p === 'object'; }).map(normalizePhoto)
+          : [];
 
         return st;
       }
@@ -2149,11 +2511,14 @@
           }, timeoutMs);
 
           try {
-            const req = indexedDB.open(DB_NAME, 1);
+            const req = indexedDB.open(DB_NAME, 2);
             req.onupgradeneeded = function () {
               const database = req.result;
               if (!database.objectStoreNames.contains(DB_STORE)) {
                 database.createObjectStore(DB_STORE);
+              }
+              if (!database.objectStoreNames.contains(PHOTO_STORE)) {
+                database.createObjectStore(PHOTO_STORE);
               }
             };
             req.onsuccess = function () {
@@ -2204,6 +2569,148 @@
             reject(err);
           }
         });
+      }
+
+      function idbPhotoOp(mode, fn) {
+        return new Promise(function (resolve, reject) {
+          if (!idb || !idb.objectStoreNames || !idb.objectStoreNames.contains(PHOTO_STORE)) {
+            reject(new Error('NO_PHOTO_STORE'));
+            return;
+          }
+          try {
+            const tx = idb.transaction(PHOTO_STORE, mode);
+            const req = fn(tx.objectStore(PHOTO_STORE));
+            tx.oncomplete = function () { resolve(req ? req.result : undefined); };
+            tx.onerror = tx.onabort = function () { reject(tx.error || new Error('TX_ERROR')); };
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      function photoMemSet(id, dataUrl) {
+        if (!id || !dataUrl) return;
+        if (photoMemStore.has(id)) photoMemStore.delete(id);
+        photoMemStore.set(id, dataUrl);
+        // Cap in-memory cache at 3 entries whenever IndexedDB PHOTO_STORE backs full-res persistence
+        if (idb && idb.objectStoreNames && idb.objectStoreNames.contains(PHOTO_STORE)) {
+          while (photoMemStore.size > MAX_PHOTO_MEM_ENTRIES) {
+            const oldestKey = photoMemStore.keys().next().value;
+            photoMemStore.delete(oldestKey);
+          }
+        }
+      }
+
+      function photoMemGet(id) {
+        if (!id || !photoMemStore.has(id)) return '';
+        const val = photoMemStore.get(id);
+        photoMemStore.delete(id);
+        photoMemStore.set(id, val);
+        return val;
+      }
+
+      async function savePhotoBlobToStore(id, dataUrl) {
+        if (!id || !dataUrl) return;
+        photoMemSet(id, dataUrl);
+        if (idb && idb.objectStoreNames && idb.objectStoreNames.contains(PHOTO_STORE)) {
+          try {
+            await idbPhotoOp('readwrite', function (store) { return store.put(dataUrl, id); });
+          } catch (err) {
+            console.warn('PHOTO_STORE write warning:', err);
+          }
+        }
+      }
+
+      async function loadPhotoBlobFromStore(id) {
+        if (!id) return '';
+        const cached = photoMemGet(id);
+        if (cached) return cached;
+        if (idb && idb.objectStoreNames && idb.objectStoreNames.contains(PHOTO_STORE)) {
+          try {
+            const stored = await idbPhotoOp('readonly', function (store) { return store.get(id); });
+            if (typeof stored === 'string' && stored) {
+              photoMemSet(id, stored);
+              return stored;
+            }
+          } catch (err) {
+            console.warn('PHOTO_STORE read warning:', err);
+          }
+        }
+        return '';
+      }
+
+      async function deletePhotoBlobFromStore(id) {
+        if (!id) return;
+        photoMemStore.delete(id);
+        if (idb && idb.objectStoreNames && idb.objectStoreNames.contains(PHOTO_STORE)) {
+          try {
+            await idbPhotoOp('readwrite', function (store) { return store.delete(id); });
+          } catch (err) {
+            console.warn('PHOTO_STORE delete warning:', err);
+          }
+        }
+      }
+
+      function collectAllReferencedPhotoIds() {
+        const ids = new Set();
+        getJobKeys(db.jobs).forEach(function (jobKey) {
+          const j = db.jobs[jobKey];
+          if (!j || !Array.isArray(j.structures)) return;
+          j.structures.forEach(function (st) {
+            if (!st || !Array.isArray(st.photos)) return;
+            st.photos.forEach(function (p) {
+              if (p && p.id) ids.add(p.id);
+            });
+          });
+        });
+        return ids;
+      }
+
+      async function pruneOrphanedPhotoRecords() {
+        const referenced = collectAllReferencedPhotoIds();
+        Array.from(photoMemStore.keys()).forEach(function (k) {
+          if (!referenced.has(k)) photoMemStore.delete(k);
+        });
+        if (!idb || !idb.objectStoreNames || !idb.objectStoreNames.contains(PHOTO_STORE)) return 0;
+        let pruned = 0;
+        try {
+          const allKeys = await new Promise(function (resolve, reject) {
+            const tx = idb.transaction(PHOTO_STORE, 'readonly');
+            const store = tx.objectStore(PHOTO_STORE);
+            if (typeof store.getAllKeys === 'function') {
+              const req = store.getAllKeys();
+              req.onsuccess = function () { resolve(req.result || []); };
+              req.onerror = function () { reject(req.error || new Error('KEYS_ERR')); };
+            } else {
+              const keys = [];
+              const curReq = store.openCursor();
+              curReq.onsuccess = function () {
+                const cursor = curReq.result;
+                if (cursor) {
+                  keys.push(cursor.key);
+                  cursor.continue();
+                } else {
+                  resolve(keys);
+                }
+              };
+              curReq.onerror = function () { reject(curReq.error || new Error('CURSOR_ERR')); };
+            }
+          });
+          const orphanKeys = allKeys.filter(function (k) { return !referenced.has(String(k)); });
+          if (orphanKeys.length) {
+            await new Promise(function (resolve, reject) {
+              const tx = idb.transaction(PHOTO_STORE, 'readwrite');
+              const store = tx.objectStore(PHOTO_STORE);
+              orphanKeys.forEach(function (k) { store.delete(k); });
+              tx.oncomplete = function () { resolve(); };
+              tx.onerror = tx.onabort = function () { reject(tx.error || new Error('PRUNE_ERR')); };
+            });
+            pruned = orphanKeys.length;
+          }
+        } catch (err) {
+          console.warn('Orphan photo prune warning:', err);
+        }
+        return pruned;
       }
 
       // Single readwrite transaction so concurrent tabs cannot race between rev check and put
@@ -3004,7 +3511,7 @@
         const thElev = document.getElementById('pipe-th-elev');
         if (titleEl) titleEl.textContent = isTopOfPipe ? 'Top of Pipe Measurements (ft)' : 'Pipe Inverts (ft)';
         if (formulaEl) formulaEl.textContent = isTopOfPipe ? 'Top of Pipe Elev = Rim \u2212 Top of Pipe (MD ft)' : 'Elevation = Rim \u2212 Invert (MD ft)';
-        if (thMeas) thMeas.textContent = isTopOfPipe ? 'Top of Pipe (MD ft)' : 'Invert (MD ft)';
+        if (thMeas) thMeas.textContent = isTopOfPipe ? 'Top Pipe (MD ft)' : 'Invert (MD ft)';
         if (thElev) thElev.textContent = isTopOfPipe ? 'Top Elev (ft)' : 'Elev (ft)';
 
         tbody.innerHTML = '';
@@ -3047,7 +3554,7 @@
             : '';
 
           const ev = calcElev(st.rim, p.invert);
-          const measLabel = isTopOfPipe ? 'Top of Pipe (MD ft)' : 'Invert (MD ft)';
+          const measLabel = isTopOfPipe ? 'Top Pipe (MD ft)' : 'Invert (MD ft)';
           const measPlaceholder = isTopOfPipe ? 'Top MD ft' : 'MD ft';
           const elevLabel = isTopOfPipe ? 'Top of Pipe Elev (ft)' : 'Elevation (ft)';
 
@@ -3167,6 +3674,7 @@
       function buildSidebarCardInnerHTML(st, idx, job, preCheck) {
         const check = preCheck || checkStructure(st, job);
         const pipeCount = countPopulatedPipes(st);
+        const photoCount = Array.isArray(st.photos) ? st.photos.length : 0;
         const hasId = !!String(st.structureId || '').trim();
         const idText = hasId ? st.structureId.trim() : '(No ID) #' + (idx + 1);
         let flagHtml = '<span class="flag-ok">&#10003; Ready</span>';
@@ -3181,7 +3689,9 @@
             '<span class="struct-badge">' + escapeHtml(displayStructType(st) || 'Manhole') + '</span>' +
           '</div>' +
           '<div class="struct-item-meta">' +
-            '<span>' + pipeCount + ' pipe' + (pipeCount === 1 ? '' : 's') + (st.rim ? ' &middot; Rim ' + escapeHtml(st.rim) : '') + '</span>' +
+            '<span>' + pipeCount + ' pipe' + (pipeCount === 1 ? '' : 's') +
+              (photoCount ? ' &middot; ' + photoCount + ' photo' + (photoCount === 1 ? '' : 's') : '') +
+              (st.rim ? ' &middot; Rim ' + escapeHtml(st.rim) : '') + '</span>' +
             flagHtml +
           '</div>'
         );
@@ -3374,6 +3884,9 @@
         // Load two-layer canvases
         if (detailPad) detailPad.load(st.detailImg || '');
         if (areaPad) areaPad.load(st.areaImg || '');
+
+        // Render Field Photos grid & honest storage indicator
+        renderPhotoGrid();
       }
 
       /* -----------------------------------------------------------------------
@@ -4261,8 +4774,10 @@
         await flushSaveNow();
 
         const progModal = document.getElementById('modal-progress');
+        const progTitle = document.getElementById('progress-title');
         const progStatus = document.getElementById('progress-status');
         const progFill = document.getElementById('progress-fill');
+        if (progTitle) progTitle.textContent = 'Generating 4-Up Offline PDF';
         progFill.style.width = '5%';
         progStatus.textContent = 'Preparing PDF pages...';
         progModal.classList.remove('hidden');
@@ -4375,17 +4890,35 @@
         downloadBlob(filename, new Blob([content], { type: mimeType }));
       }
 
+      function countTotalPhotosInDB() {
+        let total = 0;
+        getJobKeys(db.jobs).forEach(function (k) {
+          const j = db.jobs[k];
+          if (!j || !Array.isArray(j.structures)) return;
+          j.structures.forEach(function (st) {
+            if (st && Array.isArray(st.photos)) total += st.photos.length;
+          });
+        });
+        return total;
+      }
+
       function exportJSON() {
         const job = getActiveJob();
         const safeJob = job ? job.jobNumber.replace(/[^a-zA-Z0-9_-]/g, '_') : 'Backup';
+        const totalPhotos = countTotalPhotosInDB();
         const payload = {
           rev: db.rev,
           savedAt: Date.now(),
           activeJobNumber: uiState.activeJobNumber,
+          photoNote: 'JSON backups store photo metadata and thumbnails only. Use Export Job Photos (.zip) for full-resolution photos.',
           jobs: db.jobs
         };
         downloadFile('ManholeDipperPro_' + safeJob + '.json', JSON.stringify(payload, null, 2), 'application/json');
-        showToast('Saved JSON backup');
+        if (totalPhotos > 0) {
+          showToast('Saved JSON backup (thumbnails only for ' + totalPhotos + ' photo' + (totalPhotos === 1 ? '' : 's') + ' — use Export Job Photos .zip for full-res)');
+        } else {
+          showToast('Saved JSON backup');
+        }
       }
 
       function importJSONText(rawText) {
@@ -4433,6 +4966,7 @@
             const res = importJSONText(e.target.result);
             saveDB();
             renderEditor();
+            pruneOrphanedPhotoRecords();
             showToast('Imported ' + res.added + ' job(s)' + (res.renamed ? ', ' + res.renamed + ' renamed' : '') + (res.skipped ? ', ' + res.skipped + ' identical skipped' : ''));
           } catch (err) {
             showToast('Could not load JSON: ' + (err && err.message ? err.message : 'Invalid file'));
@@ -4493,6 +5027,812 @@
         const safeJob = (job.jobNumber || 'Job').replace(/[^a-zA-Z0-9_-]/g, '_');
         downloadFile('Inverts_' + safeJob + '.csv', buildCSVString(job), 'text/csv;charset=utf-8;');
         showToast('Exported CSV for ' + job.jobNumber);
+      }
+
+      /* -----------------------------------------------------------------------
+         11B. FIELD PHOTOS SUBSYSTEM & 100% OFFLINE PURE-JS PKZIP EXPORTER
+         (Strictly Excluded from 4-Up PDF; Memory-Safe LRU + Chunked ZIP Blob)
+         ----------------------------------------------------------------------- */
+      function sanitizePhotoSegment(str, fallback) {
+        const cleaned = String(str == null ? '' : str)
+          .trim()
+          .replace(/[^a-zA-Z0-9_-]+/g, '_')
+          .replace(/_+/g, '_')
+          .replace(/^_+|_+$/g, '');
+        return cleaned || fallback;
+      }
+
+      function formatPhotoPath(jobNumber, structureId, seq, tag) {
+        const jobSeg = sanitizePhotoSegment(jobNumber, 'Job');
+        const structSeg = sanitizePhotoSegment(structureId, 'Structure');
+        const seqNum = Math.max(1, Math.floor(Number(seq) || 1));
+        const seqStr = String(seqNum).padStart(2, '0');
+        const tagSeg = sanitizePhotoSegment(tag, 'Photo');
+        const filename = jobSeg + '_' + structSeg + '_' + seqStr + '_' + tagSeg + '.jpg';
+        return jobSeg + '/' + structSeg + '/' + filename;
+      }
+
+      function getStructurePhotoLabel(st, structIdx) {
+        const raw = st && st.structureId ? String(st.structureId).trim() : '';
+        return raw || ('Structure_' + (structIdx + 1));
+      }
+
+      function syncStructurePhotoPaths(job, st, structIdx) {
+        if (!st || !Array.isArray(st.photos)) return;
+        const jobNum = job && job.jobNumber ? job.jobNumber : 'Job';
+        const structLbl = getStructurePhotoLabel(st, structIdx);
+        st.photos.forEach(function (p, i) {
+          const seq = i + 1;
+          const relPath = formatPhotoPath(jobNum, structLbl, seq, p.tag);
+          const slashIdx = relPath.lastIndexOf('/');
+          p.seq = seq;
+          p.sequence = seq;
+          p.relPath = relPath;
+          p.filename = slashIdx >= 0 ? relPath.slice(slashIdx + 1) : relPath;
+        });
+      }
+
+      function getPhotoStorageLabel(photo) {
+        if (photo && photo.storageMode === 'disk' && photo.diskPath) {
+          return photo.diskPath;
+        }
+        return 'App Storage (export via .zip)';
+      }
+
+      function getSelectedPhotoTag() {
+        const el = document.getElementById('photo-tag-select');
+        const val = el ? el.value : '';
+        return PHOTO_TAG_SET.has(val) ? val : 'Cover / Lid';
+      }
+
+      async function writePhotoToAndroidDisk(relPath, dataUrl) {
+        if (!isCapacitorNative() || !relPath || !dataUrl) return '';
+        const plugins = window.Capacitor && window.Capacitor.Plugins;
+        if (!plugins || !plugins.Filesystem || typeof plugins.Filesystem.writeFile !== 'function') return '';
+        const commaIdx = dataUrl.indexOf(',');
+        if (commaIdx === -1) return '';
+        const base64 = dataUrl.slice(commaIdx + 1);
+        const relDisk = 'ManholeDipperPro/Photos/' + relPath;
+        try {
+          await plugins.Filesystem.writeFile({
+            path: relDisk,
+            data: base64,
+            directory: 'DOCUMENTS',
+            recursive: true
+          });
+          return 'Documents/' + relDisk;
+        } catch (err) {
+          return '';
+        }
+      }
+
+      async function deletePhotoFromAndroidDisk(diskPath) {
+        if (!diskPath || !isCapacitorNative()) return;
+        const plugins = window.Capacitor && window.Capacitor.Plugins;
+        if (!plugins || !plugins.Filesystem || typeof plugins.Filesystem.deleteFile !== 'function') return;
+        const rel = String(diskPath).replace(/^Documents\//, '');
+        if (!rel) return;
+        try {
+          await plugins.Filesystem.deleteFile({
+            path: rel,
+            directory: 'DOCUMENTS'
+          });
+        } catch (err) {}
+      }
+
+      async function cleanupPhotosForStructure(st) {
+        if (!st || !Array.isArray(st.photos)) return;
+        for (let i = 0; i < st.photos.length; i++) {
+          const p = st.photos[i];
+          if (!p) continue;
+          await deletePhotoBlobFromStore(p.id);
+          if (p.diskPath) await deletePhotoFromAndroidDisk(p.diskPath);
+        }
+      }
+
+      async function cleanupPhotosForJob(job) {
+        if (!job || !Array.isArray(job.structures)) return;
+        for (let i = 0; i < job.structures.length; i++) {
+          await cleanupPhotosForStructure(job.structures[i]);
+        }
+      }
+
+      function loadImageElement(src) {
+        return new Promise(function (resolve, reject) {
+          const img = new Image();
+          img.onload = function () { resolve(img); };
+          img.onerror = function () { reject(new Error('Could not decode image')); };
+          img.src = src;
+        });
+      }
+
+      function renderResizedJPEG(img, maxDim, quality) {
+        const nw = img.naturalWidth || img.width || 1;
+        const nh = img.naturalHeight || img.height || 1;
+        const scale = Math.min(1, maxDim / Math.max(nw, nh));
+        const w = Math.max(1, Math.round(nw * scale));
+        const h = Math.max(1, Math.round(nh * scale));
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = c.toDataURL('image/jpeg', quality);
+        c.width = 0;
+        c.height = 0;
+        return { dataUrl: dataUrl, width: w, height: h };
+      }
+
+      async function processImageSourceToPhoto(source) {
+        let objectUrl = '';
+        let imgSrc = '';
+        try {
+          if (source instanceof Blob) {
+            objectUrl = URL.createObjectURL(source);
+            imgSrc = objectUrl;
+          } else if (typeof source === 'string' && source.trim()) {
+            const trimmed = source.trim();
+            if (trimmed.indexOf('data:') === 0) {
+              imgSrc = trimmed;
+            } else {
+              // Capacitor Camera.getPhoto({ resultType: 'uri' }) returns a local webPath URL
+              try {
+                const resp = await fetch(trimmed);
+                if (resp && resp.ok) {
+                  const blob = await resp.blob();
+                  objectUrl = URL.createObjectURL(blob);
+                  imgSrc = objectUrl;
+                } else {
+                  imgSrc = trimmed;
+                }
+              } catch (fetchErr) {
+                imgSrc = trimmed;
+              }
+            }
+          } else {
+            throw new Error('Empty image source');
+          }
+
+          const img = await loadImageElement(imgSrc);
+          const full = renderResizedJPEG(img, PHOTO_MAX_DIM, 0.82);
+          const thumb = renderResizedJPEG(img, PHOTO_THUMB_DIM, 0.72);
+          const fullBytes = dataUrlToUint8Array(full.dataUrl);
+          return {
+            fullDataUrl: full.dataUrl,
+            thumbDataUrl: thumb.dataUrl,
+            width: full.width,
+            height: full.height,
+            sizeBytes: fullBytes.length
+          };
+        } finally {
+          if (objectUrl) {
+            try { URL.revokeObjectURL(objectUrl); } catch (e) {}
+          }
+        }
+      }
+
+      async function addPhotoFromSource(source, tagOverride) {
+        const job = getActiveJob();
+        const st = getActiveStructure();
+        if (!job || !st) return null;
+        if (!Array.isArray(st.photos)) st.photos = [];
+
+        const processed = await processImageSourceToPhoto(source);
+        const tag = PHOTO_TAG_SET.has(tagOverride) ? tagOverride : getSelectedPhotoTag();
+        const seq = st.photos.length + 1;
+        const structLbl = getStructurePhotoLabel(st, currentStructIndex);
+        const relPath = formatPhotoPath(job.jobNumber, structLbl, seq, tag);
+        const slashIdx = relPath.lastIndexOf('/');
+        const filename = slashIdx >= 0 ? relPath.slice(slashIdx + 1) : relPath;
+        const capturedAt = new Date().toISOString();
+        const photoId = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+
+        await savePhotoBlobToStore(photoId, processed.fullDataUrl);
+        const diskPath = await writePhotoToAndroidDisk(relPath, processed.fullDataUrl);
+
+        const record = {
+          id: photoId,
+          tag: tag,
+          caption: '',
+          capturedAt: capturedAt,
+          timestamp: capturedAt,
+          seq: seq,
+          sequence: seq,
+          filename: filename,
+          relPath: relPath,
+          thumbDataUrl: processed.thumbDataUrl,
+          mimeType: 'image/jpeg',
+          width: processed.width,
+          height: processed.height,
+          sizeBytes: processed.sizeBytes,
+          diskPath: diskPath,
+          storageMode: diskPath ? 'disk' : 'app'
+        };
+
+        st.photos.push(record);
+        syncStructurePhotoPaths(job, st, currentStructIndex);
+        saveDB();
+        renderPhotoGrid();
+        updateActiveSidebarCard();
+        return record;
+      }
+
+      async function captureNativePhoto(sourceMode) {
+        if (saveBlocked || staleLocked) return;
+        if (isCapturingPhoto) return;
+        const plugins = window.Capacitor && window.Capacitor.Plugins;
+        if (!plugins || !plugins.Camera || typeof plugins.Camera.getPhoto !== 'function') {
+          const fallbackInput = document.getElementById(sourceMode === 'CAMERA' ? 'input-camera-photo' : 'input-gallery-photo');
+          if (fallbackInput) fallbackInput.click();
+          return;
+        }
+
+        isCapturingPhoto = true;
+        try {
+          const shot = await plugins.Camera.getPhoto({
+            quality: 85,
+            allowEditing: false,
+            resultType: 'uri',
+            source: sourceMode,
+            correctOrientation: true
+          });
+          const src = shot && (shot.webPath || shot.dataUrl);
+          if (!src) return;
+          const rec = await addPhotoFromSource(src, getSelectedPhotoTag());
+          if (rec) {
+            showToast('Saved photo ' + rec.filename);
+          }
+        } catch (err) {
+          const msg = String(err && err.message || '').toLowerCase();
+          if (msg.indexOf('cancel') === -1 && msg.indexOf('no image') === -1) {
+            console.error('Camera capture error:', err);
+            showToast('Could not capture photo: ' + (err && err.message ? err.message : 'Camera error'));
+          }
+        } finally {
+          isCapturingPhoto = false;
+        }
+      }
+
+      async function handlePhotoFileInput(fileList) {
+        if (saveBlocked || staleLocked) return;
+        if (!fileList || !fileList.length) return;
+        if (isCapturingPhoto) return;
+
+        isCapturingPhoto = true;
+        let added = 0;
+        let failed = 0;
+        const tag = getSelectedPhotoTag();
+        try {
+          const files = Array.prototype.slice.call(fileList);
+          for (let i = 0; i < files.length; i++) {
+            try {
+              const rec = await addPhotoFromSource(files[i], tag);
+              if (rec) added++;
+            } catch (err) {
+              failed++;
+              console.error('Photo decode error:', err);
+            }
+          }
+          if (added > 0 && failed === 0) {
+            showToast('Added ' + added + ' field photo' + (added === 1 ? '' : 's'));
+          } else if (added > 0 && failed > 0) {
+            showToast('Added ' + added + ' photo(s); ' + failed + ' could not be decoded');
+          } else if (failed > 0) {
+            showToast('Could not decode selected image file');
+          }
+        } finally {
+          isCapturingPhoto = false;
+        }
+      }
+
+      async function drainPendingRestoredPhotos(extraEntries) {
+        const batch = pendingRestoredPhotos.splice(0, pendingRestoredPhotos.length);
+        if (Array.isArray(extraEntries)) {
+          extraEntries.forEach(function (item) { batch.push(item); });
+        }
+        if (!batch.length) return;
+        let recovered = 0;
+        for (let i = 0; i < batch.length; i++) {
+          const item = batch[i];
+          if (!item || !item.src) continue;
+          try {
+            const rec = await addPhotoFromSource(item.src, item.tag);
+            if (rec) recovered++;
+          } catch (err) {
+            console.error('Restored photo recovery error:', err);
+          }
+        }
+        if (recovered > 0) {
+          showToast('Recovered ' + recovered + ' photo' + (recovered === 1 ? '' : 's') + ' from camera');
+        }
+      }
+
+      function renderPhotoStorageStatus(job, st) {
+        const bar = document.getElementById('photo-storage-status');
+        if (!bar) return;
+        const photos = (st && Array.isArray(st.photos)) ? st.photos : [];
+        const diskPhotos = photos.filter(function (p) { return p && p.storageMode === 'disk' && p.diskPath; });
+        const jobSeg = sanitizePhotoSegment(job && job.jobNumber, 'Job');
+        const structSeg = sanitizePhotoSegment(getStructurePhotoLabel(st, currentStructIndex), 'Structure');
+
+        if (diskPhotos.length > 0 && diskPhotos.length === photos.length) {
+          bar.innerHTML =
+            '<span>Storage:</span>' +
+            '<span class="photo-storage-badge disk">Documents/ManholeDipperPro/Photos/' + escapeHtml(jobSeg + '/' + structSeg) + '/</span>';
+        } else if (diskPhotos.length > 0) {
+          bar.innerHTML =
+            '<span>Storage:</span>' +
+            '<span class="photo-storage-badge disk">Documents/ManholeDipperPro/Photos/' + escapeHtml(jobSeg + '/' + structSeg) + '/ (' + diskPhotos.length + ')</span>' +
+            '<span class="photo-storage-badge">App Storage (export via .zip) (' + (photos.length - diskPhotos.length) + ')</span>';
+        } else {
+          bar.innerHTML =
+            '<span>Storage:</span>' +
+            '<span class="photo-storage-badge">App Storage (export via .zip)</span>';
+        }
+      }
+
+      function renderPhotoGrid() {
+        const grid = document.getElementById('photo-grid');
+        const badge = document.getElementById('photo-count-badge');
+        const job = getActiveJob();
+        const st = getActiveStructure();
+        if (!grid) return;
+
+        if (!job || !st) {
+          grid.innerHTML = '<div class="photo-empty">No active structure selected.</div>';
+          if (badge) badge.textContent = '0';
+          return;
+        }
+
+        if (!Array.isArray(st.photos)) st.photos = [];
+        syncStructurePhotoPaths(job, st, currentStructIndex);
+        renderPhotoStorageStatus(job, st);
+
+        const photos = st.photos;
+        if (badge) badge.textContent = String(photos.length);
+
+        const structBtn = document.getElementById('btn-export-struct-photos');
+        if (structBtn) structBtn.disabled = photos.length === 0;
+
+        grid.innerHTML = '';
+        if (!photos.length) {
+          const empty = document.createElement('div');
+          empty.className = 'photo-empty';
+          empty.textContent = 'No field photos attached to this structure yet. Select a Shot Tag and tap Take Photo or Add from Gallery.';
+          grid.appendChild(empty);
+          return;
+        }
+
+        photos.forEach(function (p, idx) {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'photo-card';
+          card.setAttribute('data-photo-id', p.id);
+          const seqStr = String(idx + 1).padStart(2, '0');
+          const thumbSrc = p.thumbDataUrl || '';
+          card.innerHTML =
+            '<div class="photo-card-thumb-wrap">' +
+              (thumbSrc
+                ? '<img class="photo-card-thumb" src="' + thumbSrc + '" alt="' + escapeHtml(p.tag || 'Field photo') + '" loading="lazy" />'
+                : '<div style="color:#94a3b8;font-size:12px;padding:12px;">No Preview</div>') +
+              '<span class="photo-card-seq">#' + seqStr + '</span>' +
+            '</div>' +
+            '<div class="photo-card-body">' +
+              '<span class="photo-tag-pill">' + escapeHtml(p.tag || 'Other') + '</span>' +
+              (p.caption ? '<div class="photo-card-caption">' + escapeHtml(p.caption) + '</div>' : '') +
+              '<div class="photo-card-path">' + escapeHtml(p.filename || p.relPath) + '</div>' +
+            '</div>';
+          card.addEventListener('click', function () {
+            openPhotoViewerModal(p.id);
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      async function openPhotoViewerModal(photoId) {
+        const job = getActiveJob();
+        const st = getActiveStructure();
+        if (!job || !st || !Array.isArray(st.photos)) return;
+        const idx = st.photos.findIndex(function (p) { return p.id === photoId; });
+        if (idx === -1) return;
+
+        syncStructurePhotoPaths(job, st, currentStructIndex);
+        const photo = st.photos[idx];
+        activeViewerPhotoId = photo.id;
+
+        const modal = document.getElementById('modal-photo-viewer');
+        const imgEl = document.getElementById('photo-modal-img');
+        const titleEl = document.getElementById('photo-modal-title');
+        const pathEl = document.getElementById('photo-modal-path');
+        const storageEl = document.getElementById('photo-modal-storage');
+        const timeEl = document.getElementById('photo-modal-time');
+        const dimsEl = document.getElementById('photo-modal-dims');
+        const tagEl = document.getElementById('photo-modal-tag');
+        const capEl = document.getElementById('photo-modal-caption');
+        const warnEl = document.getElementById('photo-modal-thumb-warn');
+
+        titleEl.textContent = 'Photo #' + String(idx + 1).padStart(2, '0') + ' — ' + (photo.tag || 'Field Photo');
+        pathEl.textContent = photo.relPath || photo.filename || '—';
+        storageEl.textContent = getPhotoStorageLabel(photo);
+        storageEl.classList.toggle('disk', photo.storageMode === 'disk' && !!photo.diskPath);
+        timeEl.textContent = photo.capturedAt ? photo.capturedAt.replace('T', ' ').slice(0, 19) : '—';
+        const kbStr = photo.sizeBytes ? (photo.sizeBytes / 1024).toFixed(0) + ' KB' : '';
+        dimsEl.textContent = (photo.width && photo.height ? (photo.width + '×' + photo.height) : 'JPEG') + (kbStr ? ' · ' + kbStr : '');
+        tagEl.value = PHOTO_TAG_SET.has(photo.tag) ? photo.tag : 'Other';
+        capEl.value = photo.caption || '';
+
+        // Show thumbnail immediately, then upgrade to full-resolution from PHOTO_STORE / photoMemStore
+        imgEl.src = photo.thumbDataUrl || '';
+        warnEl.classList.add('hidden');
+        modal.classList.remove('hidden');
+
+        const fullUrl = await loadPhotoBlobFromStore(photo.id);
+        if (activeViewerPhotoId !== photo.id) return;
+        if (fullUrl) {
+          imgEl.src = fullUrl;
+          warnEl.classList.add('hidden');
+        } else if (photo.thumbDataUrl) {
+          imgEl.src = photo.thumbDataUrl;
+          warnEl.classList.remove('hidden');
+        }
+      }
+
+      function closePhotoViewerModal() {
+        activeViewerPhotoId = '';
+        const modal = document.getElementById('modal-photo-viewer');
+        const imgEl = document.getElementById('photo-modal-img');
+        if (modal) modal.classList.add('hidden');
+        if (imgEl) imgEl.removeAttribute('src');
+      }
+
+      async function savePhotoModalChanges() {
+        const job = getActiveJob();
+        const st = getActiveStructure();
+        if (!job || !st || !activeViewerPhotoId) return;
+        const idx = (st.photos || []).findIndex(function (p) { return p.id === activeViewerPhotoId; });
+        if (idx === -1) return;
+
+        const photo = st.photos[idx];
+        const oldRelPath = photo.relPath;
+        const oldDiskPath = photo.diskPath;
+        const newTag = document.getElementById('photo-modal-tag').value;
+        const newCaption = document.getElementById('photo-modal-caption').value.trim();
+
+        photo.tag = PHOTO_TAG_SET.has(newTag) ? newTag : 'Other';
+        photo.caption = newCaption;
+        syncStructurePhotoPaths(job, st, currentStructIndex);
+
+        if (photo.relPath !== oldRelPath && oldDiskPath) {
+          await deletePhotoFromAndroidDisk(oldDiskPath);
+          photo.diskPath = '';
+          photo.storageMode = 'app';
+          const fullUrl = await loadPhotoBlobFromStore(photo.id);
+          if (fullUrl) {
+            const newDisk = await writePhotoToAndroidDisk(photo.relPath, fullUrl);
+            if (newDisk) {
+              photo.diskPath = newDisk;
+              photo.storageMode = 'disk';
+            }
+          }
+        }
+
+        saveDB();
+        renderPhotoGrid();
+        closePhotoViewerModal();
+        showToast('Updated photo details');
+      }
+
+      async function deleteActiveViewerPhoto() {
+        const job = getActiveJob();
+        const st = getActiveStructure();
+        if (!job || !st || !activeViewerPhotoId) return;
+        const idx = (st.photos || []).findIndex(function (p) { return p.id === activeViewerPhotoId; });
+        if (idx === -1) return;
+
+        const removed = st.photos.splice(idx, 1)[0];
+        closePhotoViewerModal();
+        await deletePhotoBlobFromStore(removed.id);
+        if (removed.diskPath) {
+          await deletePhotoFromAndroidDisk(removed.diskPath);
+        }
+        syncStructurePhotoPaths(job, st, currentStructIndex);
+        saveDB();
+        renderPhotoGrid();
+        updateActiveSidebarCard();
+        showToast('Photo deleted');
+      }
+
+      // Pure-JS base64 data URL decoder with strict validation (throws on corrupt payloads)
+      function dataUrlToUint8Array(dataUrl) {
+        if (typeof dataUrl !== 'string') throw new Error('Invalid image data URL');
+        const commaIdx = dataUrl.indexOf(',');
+        if (commaIdx === -1) throw new Error('Malformed data URL');
+        const header = dataUrl.slice(0, commaIdx);
+        if (!/^data:image\/[a-zA-Z0-9.+-]+;base64$/i.test(header)) {
+          throw new Error('Malformed image data URL header');
+        }
+        const b64 = dataUrl.slice(commaIdx + 1).replace(/\s+/g, '');
+        if (!b64 || b64.length % 4 === 1 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) {
+          throw new Error('Corrupt base64 image payload');
+        }
+        const bin = atob(b64);
+        if (!bin.length) throw new Error('Empty image payload');
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          bytes[i] = bin.charCodeAt(i);
+        }
+        return bytes;
+      }
+
+      function encodeUtf8(str) {
+        if (typeof TextEncoder !== 'undefined') {
+          return new TextEncoder().encode(String(str == null ? '' : str));
+        }
+        const s = unescape(encodeURIComponent(String(str == null ? '' : str)));
+        const out = new Uint8Array(s.length);
+        for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+        return out;
+      }
+
+      let crc32Table = null;
+      function getCrc32Table() {
+        if (crc32Table) return crc32Table;
+        const tbl = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let j = 0; j < 8; j++) {
+            c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          tbl[i] = c >>> 0;
+        }
+        crc32Table = tbl;
+        return tbl;
+      }
+
+      function crc32Bytes(u8) {
+        const tbl = getCrc32Table();
+        let c = 0xFFFFFFFF;
+        for (let i = 0; i < u8.length; i++) {
+          c = tbl[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+        }
+        return (c ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      function toDosDateTime(dateObj) {
+        const d = dateObj instanceof Date && !isNaN(dateObj.getTime()) ? dateObj : new Date();
+        const year = Math.max(1980, d.getFullYear());
+        const dosTime = ((d.getHours() & 0x1F) << 11) | ((d.getMinutes() & 0x3F) << 5) | ((d.getSeconds() >> 1) & 0x1F);
+        const dosDate = (((year - 1980) & 0x7F) << 9) | (((d.getMonth() + 1) & 0x0F) << 5) | (d.getDate() & 0x1F);
+        return { time: dosTime, date: dosDate };
+      }
+
+      // Chunked Pure-JS PKZIP Builder (STORE method 0, UTF-8 bit 11, Zero 2x RAM Copy)
+      function buildZipBlob(entries) {
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+        let centralSize = 0;
+        const list = Array.isArray(entries) ? entries : [];
+
+        for (let i = 0; i < list.length; i++) {
+          const entry = list[i];
+          const nameBytes = encodeUtf8(entry.name);
+          const dataBytes = entry.data instanceof Uint8Array ? entry.data : new Uint8Array(entry.data || 0);
+          const crc = crc32Bytes(dataBytes);
+          const dos = toDosDateTime(entry.date);
+
+          // Local File Header (30 bytes)
+          const lh = new Uint8Array(30);
+          const lhv = new DataView(lh.buffer);
+          lhv.setUint32(0, 0x04034B50, true); // Local file header signature
+          lhv.setUint16(4, 20, true);         // Version needed (2.0)
+          lhv.setUint16(6, 0x0800, true);     // UTF-8 filename flag
+          lhv.setUint16(8, 0, true);          // Compression method: 0 (STORE)
+          lhv.setUint16(10, dos.time, true);
+          lhv.setUint16(12, dos.date, true);
+          lhv.setUint32(14, crc, true);
+          lhv.setUint32(18, dataBytes.length, true);
+          lhv.setUint32(22, dataBytes.length, true);
+          lhv.setUint16(26, nameBytes.length, true);
+          lhv.setUint16(28, 0, true);         // Extra field length
+
+          localParts.push(lh, nameBytes, dataBytes);
+
+          // Central Directory File Header (46 bytes)
+          const ch = new Uint8Array(46);
+          const chv = new DataView(ch.buffer);
+          chv.setUint32(0, 0x02014B50, true); // Central directory signature
+          chv.setUint16(4, 20, true);         // Version made by
+          chv.setUint16(6, 20, true);         // Version needed
+          chv.setUint16(8, 0x0800, true);     // UTF-8 filename flag
+          chv.setUint16(10, 0, true);         // Compression method: 0 (STORE)
+          chv.setUint16(12, dos.time, true);
+          chv.setUint16(14, dos.date, true);
+          chv.setUint32(16, crc, true);
+          chv.setUint32(20, dataBytes.length, true);
+          chv.setUint32(24, dataBytes.length, true);
+          chv.setUint16(28, nameBytes.length, true);
+          chv.setUint16(30, 0, true);         // Extra length
+          chv.setUint16(32, 0, true);         // Comment length
+          chv.setUint16(34, 0, true);         // Disk number
+          chv.setUint16(36, 0, true);         // Internal attrs
+          chv.setUint32(38, 0, true);         // External attrs
+          chv.setUint32(42, offset, true);    // Relative offset of local header
+
+          centralParts.push(ch, nameBytes);
+          offset += 30 + nameBytes.length + dataBytes.length;
+          centralSize += 46 + nameBytes.length;
+        }
+
+        // End of Central Directory Record (22 bytes)
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054B50, true);    // EOCD signature
+        ev.setUint16(4, 0, true);             // Disk number
+        ev.setUint16(6, 0, true);             // Start disk
+        ev.setUint16(8, list.length, true);   // Entries on disk
+        ev.setUint16(10, list.length, true);  // Total entries
+        ev.setUint32(12, centralSize, true);  // Central directory size
+        ev.setUint32(16, offset, true);       // Central directory offset
+        ev.setUint16(20, 0, true);            // Comment length
+
+        return new Blob(localParts.concat(centralParts, [eocd]), { type: 'application/zip' });
+      }
+
+      async function exportPhotosZip(scope) {
+        if (isExportingPhotos) return;
+        const job = getActiveJob();
+        const activeSt = getActiveStructure();
+        if (!job) return;
+
+        const targets = [];
+        if (scope === 'structure') {
+          if (!activeSt) return;
+          syncStructurePhotoPaths(job, activeSt, currentStructIndex);
+          (activeSt.photos || []).forEach(function (p, pi) {
+            targets.push({ st: activeSt, structIdx: currentStructIndex, photo: p, photoIdx: pi });
+          });
+        } else {
+          (job.structures || []).forEach(function (st, si) {
+            syncStructurePhotoPaths(job, st, si);
+            (st.photos || []).forEach(function (p, pi) {
+              targets.push({ st: st, structIdx: si, photo: p, photoIdx: pi });
+            });
+          });
+        }
+
+        if (!targets.length) {
+          showToast(scope === 'structure' ? 'No photos on this structure to export' : 'No photos in this job to export');
+          return;
+        }
+
+        isExportingPhotos = true;
+        const progModal = document.getElementById('modal-progress');
+        const progTitle = document.getElementById('progress-title');
+        const progStatus = document.getElementById('progress-status');
+        const progFill = document.getElementById('progress-fill');
+        if (progTitle) progTitle.textContent = 'Packaging Field Photos (.zip)';
+        if (progFill) progFill.style.width = '5%';
+        if (progStatus) progStatus.textContent = 'Preparing ' + targets.length + ' photo(s)...';
+        if (progModal) progModal.classList.remove('hidden');
+
+        try {
+          const zipEntries = [];
+          const usedNames = new Set();
+          const csvRows = [
+            ['JobNumber', 'StructureID', 'Sequence', 'Tag', 'Caption', 'RelativePath', 'CapturedAt', 'StorageLocation', 'Status', 'Notes'].join(',')
+          ];
+          let packedCount = 0;
+          let thumbOnlyCount = 0;
+          let corruptCount = 0;
+
+          for (let i = 0; i < targets.length; i++) {
+            const item = targets[i];
+            const p = item.photo;
+            const structIdLbl = getStructurePhotoLabel(item.st, item.structIdx);
+            const pct = Math.min(95, Math.round(((i + 1) / targets.length) * 90) + 5);
+            if (progFill) progFill.style.width = pct + '%';
+            if (progStatus) progStatus.textContent = 'Packaging photo ' + (i + 1) + ' of ' + targets.length + '...';
+
+            // Yield so the progress bar repaints smoothly on mobile WebViews
+            await new Promise(function (r) { setTimeout(r, 0); });
+
+            let uniquePath = p.relPath || formatPhotoPath(job.jobNumber, structIdLbl, item.photoIdx + 1, p.tag);
+            if (usedNames.has(uniquePath)) {
+              const dotIdx = uniquePath.lastIndexOf('.');
+              const base = dotIdx >= 0 ? uniquePath.slice(0, dotIdx) : uniquePath;
+              const ext = dotIdx >= 0 ? uniquePath.slice(dotIdx) : '.jpg';
+              let dupN = 2;
+              while (usedNames.has(base + '_' + dupN + ext)) dupN++;
+              uniquePath = base + '_' + dupN + ext;
+            }
+
+            let sourceUrl = await loadPhotoBlobFromStore(p.id);
+            let status = 'Full-Res';
+            let note = '';
+
+            if (!sourceUrl && p.thumbDataUrl) {
+              sourceUrl = p.thumbDataUrl;
+              status = 'Thumbnail-Only';
+              note = 'Full-resolution image unavailable; packaged thumbnail fallback.';
+              thumbOnlyCount++;
+            }
+
+            let bytes = null;
+            if (sourceUrl) {
+              try {
+                bytes = dataUrlToUint8Array(sourceUrl);
+              } catch (decodeErr) {
+                bytes = null;
+                status = 'Skipped-Corrupt';
+                note = 'Corrupt image payload skipped: ' + (decodeErr && decodeErr.message ? decodeErr.message : 'Decode error');
+                corruptCount++;
+              }
+            } else {
+              status = 'Skipped-Corrupt';
+              note = 'No image data available in storage.';
+              corruptCount++;
+            }
+
+            if (bytes) {
+              usedNames.add(uniquePath);
+              zipEntries.push({
+                name: uniquePath,
+                data: bytes,
+                date: p.capturedAt ? new Date(p.capturedAt) : new Date()
+              });
+              packedCount++;
+            }
+
+            csvRows.push([
+              job.jobNumber,
+              structIdLbl,
+              String(item.photoIdx + 1).padStart(2, '0'),
+              p.tag || '',
+              p.caption || '',
+              uniquePath,
+              p.capturedAt || '',
+              getPhotoStorageLabel(p),
+              status,
+              note
+            ].map(csvCell).join(','));
+          }
+
+          if (progStatus) progStatus.textContent = 'Finalizing ZIP archive...';
+          if (progFill) progFill.style.width = '98%';
+          await new Promise(function (r) { setTimeout(r, 0); });
+
+          zipEntries.push({
+            name: 'photo_index.csv',
+            data: encodeUtf8(csvRows.join('\n')),
+            date: new Date()
+          });
+
+          const zipBlob = buildZipBlob(zipEntries);
+          const safeJob = sanitizePhotoSegment(job.jobNumber, 'Job');
+          const zipName = scope === 'structure'
+            ? ('Photos_' + safeJob + '_' + sanitizePhotoSegment(getStructurePhotoLabel(activeSt, currentStructIndex), 'Structure') + '.zip')
+            : ('Photos_' + safeJob + '.zip');
+
+          downloadBlob(zipName, zipBlob);
+
+          const warnParts = [];
+          if (thumbOnlyCount > 0) warnParts.push(thumbOnlyCount + ' thumbnail-only');
+          if (corruptCount > 0) warnParts.push(corruptCount + ' skipped-corrupt');
+          if (warnParts.length) {
+            showToast('Exported ' + packedCount + ' photo(s) (' + warnParts.join(', ') + ' — see photo_index.csv)');
+          } else {
+            showToast('Exported ' + packedCount + ' photo' + (packedCount === 1 ? '' : 's') + ' to ' + zipName);
+          }
+        } catch (err) {
+          console.error('Photo ZIP export error:', err);
+          showToast('Failed to export photos: ' + (err && err.message ? err.message : 'Unknown error'));
+        } finally {
+          isExportingPhotos = false;
+          if (progModal) progModal.classList.add('hidden');
+        }
       }
 
       /* -----------------------------------------------------------------------
@@ -4711,9 +6051,9 @@
             isTopOfPipeStructure(vst) &&
             isTopOfPipeStructure(fmSt) &&
             topCsv.split('Top of Pipe').length >= 3 &&
-            topPdfStr.indexOf('Top Pipe (ft)') !== -1 &&
-            topPdfStr.indexOf('Top Elev (ft)') !== -1,
-            'Default ID blank; Water Valve Vault & Sanitary Force Main export Top of Pipe in PDF & CSV'
+            topPdfStr.indexOf('Top Pipe \\(ft\\)') !== -1 &&
+            topPdfStr.indexOf('Top Elev \\(ft\\)') !== -1,
+            'Default ID blank; Water Valve Vault & Sanitary Force Main export PDF-escaped Top Pipe \\(ft\\) & Top Elev \\(ft\\) in PDF & CSV'
           );
 
           // 5. CSV Formula Injection Protection
@@ -4769,6 +6109,73 @@
             displayDir(rtJob.structures[1].pipes[0]) === 'N/S',
             'All jobs, structures, and run-through directions survived JSON round-trip intact'
           );
+
+          // 8. Field Photos Path Formatting, Chunked PKZIP Integrity, Corrupt Resilience & PDF Exclusion
+          const formattedRel = formatPhotoPath('TOP-1', 'WVV-4', 1, 'Interior / Invert');
+          const expectedRel = 'TOP-1/WVV-4/TOP-1_WVV-4_01_Interior_Invert.jpg';
+          const sampleJpegBytes = new Uint8Array([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01, 0xFF, 0xD9]);
+          const sampleCsv = 'JobNumber,StructureID,RelativePath,Status\nTOP-1,WVV-4,' + expectedRel + ',Full-Res';
+          const zipBlob = buildZipBlob([
+            { name: expectedRel, data: sampleJpegBytes, date: new Date('2026-12-25T12:00:00Z') },
+            { name: 'photo_index.csv', data: encodeUtf8(sampleCsv), date: new Date('2026-12-25T12:00:00Z') }
+          ]);
+          const zipBuf = typeof zipBlob.arrayBuffer === 'function'
+            ? await zipBlob.arrayBuffer()
+            : await new Promise(function (resolve, reject) {
+                const fr = new FileReader();
+                fr.onload = function () { resolve(fr.result); };
+                fr.onerror = function () { reject(fr.error || new Error('READ_ERR')); };
+                fr.readAsArrayBuffer(zipBlob);
+              });
+          const zipBytes = new Uint8Array(zipBuf);
+          const hasLocalSig = zipBytes.length > 30 &&
+            zipBytes[0] === 0x50 && zipBytes[1] === 0x4B && zipBytes[2] === 0x03 && zipBytes[3] === 0x04;
+          let hasEocdSig = false;
+          for (let ei = Math.max(0, zipBytes.length - 64); ei <= zipBytes.length - 4; ei++) {
+            if (zipBytes[ei] === 0x50 && zipBytes[ei + 1] === 0x4B && zipBytes[ei + 2] === 0x05 && zipBytes[ei + 3] === 0x06) {
+              hasEocdSig = true;
+              break;
+            }
+          }
+          let zipText = '';
+          for (let zi = 0; zi < zipBytes.length; zi++) zipText += String.fromCharCode(zipBytes[zi]);
+          const hasZipPaths = zipText.indexOf(expectedRel) !== -1 && zipText.indexOf('photo_index.csv') !== -1;
+
+          let corruptCaught = false;
+          try {
+            dataUrlToUint8Array('data:image/jpeg;base64,!!!CORRUPT_NOT_BASE64!!!');
+          } catch (corruptErr) {
+            corruptCaught = true;
+          }
+
+          // Verify photos remain strictly excluded from 4-up PDF
+          const photoPdfJob = createJob('TOP-1', 'Photo Exclusion Check', 'Crew P', '2026-12-25');
+          photoPdfJob.structures[0].structureId = 'WVV-4';
+          photoPdfJob.structures[0].photos.push(normalizePhoto({
+            id: 'p_test_excl',
+            tag: 'Interior / Invert',
+            relPath: expectedRel,
+            filename: 'TOP-1_WVV-4_01_Interior_Invert.jpg',
+            caption: 'UNIQUE_PHOTO_CAPTION_MUST_NOT_APPEAR_IN_PDF'
+          }, 0));
+          const photoPdf = await generateOfflinePDF(photoPdfJob);
+          let photoPdfStr = '';
+          for (let pi = 0; pi < photoPdf.bytes.length; pi++) photoPdfStr += String.fromCharCode(photoPdf.bytes[pi]);
+          const pdfExcludesPhotos =
+            photoPdfStr.indexOf('UNIQUE_PHOTO_CAPTION_MUST_NOT_APPEAR_IN_PDF') === -1 &&
+            photoPdfStr.indexOf('TOP-1_WVV-4_01_Interior_Invert.jpg') === -1;
+
+          assert(
+            '8. Field Photos Path, Chunked PKZIP Integrity, Corrupt Guard & PDF Exclusion',
+            formattedRel === expectedRel &&
+            zipBlob instanceof Blob &&
+            hasLocalSig &&
+            hasEocdSig &&
+            hasZipPaths &&
+            corruptCaught &&
+            pdfExcludesPhotos,
+            'Path=' + formattedRel + '; ZIP=' + zipBytes.length + 'B (PK0304+EOCD valid); corrupt JPEG caught; photos excluded from PDF'
+          );
         } catch (err) {
           failed++;
           lines.push('[ERROR] Unexpected test exception: ' + err.message);
@@ -4817,9 +6224,10 @@
          14. APPLICATION INITIALIZATION & EVENT BINDINGS
          ----------------------------------------------------------------------- */
       function setupNativeAndroidHooks() {
-        if (!isCapacitorNative()) return;
+        if (nativeHooksRegistered || !isCapacitorNative()) return;
         const appPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
         if (!appPlugin || typeof appPlugin.addListener !== 'function') return;
+        nativeHooksRegistered = true;
 
         // Immediately flush pending edits when crew switches apps or locks tablet screen
         appPlugin.addListener('appStateChange', function (state) {
@@ -4828,13 +6236,28 @@
           }
         });
 
+        // Single cold-start camera recovery listener (buffers before hydration, drains immediately after)
+        appPlugin.addListener('appRestoredResult', function (data) {
+          if (!data || !data.success || data.pluginId !== 'Camera') return;
+          const shot = data.data;
+          const src = shot && (shot.webPath || shot.dataUrl);
+          if (!src) return;
+          const entry = { src: src, tag: getSelectedPhotoTag() };
+          if (!appHydrated) {
+            pendingRestoredPhotos.push(entry);
+          } else {
+            drainPendingRestoredPhotos([entry]);
+          }
+        });
+
         // Android hardware Back button closes modals first, then minimizes cleanly without losing edits
         appPlugin.addListener('backButton', function () {
-          const openModalIds = ['modal-confirm', 'modal-review', 'modal-job', 'modal-dev'];
+          const openModalIds = ['modal-confirm', 'modal-photo-viewer', 'modal-review', 'modal-job', 'modal-dev'];
           for (let i = 0; i < openModalIds.length; i++) {
             const m = document.getElementById(openModalIds[i]);
             if (m && !m.classList.contains('hidden')) {
               if (openModalIds[i] === 'modal-confirm') closeConfirm();
+              else if (openModalIds[i] === 'modal-photo-viewer') closePhotoViewerModal();
               else m.classList.add('hidden');
               return;
             }
@@ -5001,10 +6424,11 @@
             'Delete Structure',
             'Delete "' + lbl + '"? This cannot be undone.',
             function () {
-              job.structures.splice(currentStructIndex, 1);
+              const removedStruct = job.structures.splice(currentStructIndex, 1)[0];
               if (currentStructIndex >= job.structures.length) {
                 currentStructIndex = job.structures.length - 1;
               }
+              cleanupPhotosForStructure(removedStruct);
               saveDB();
               renderEditor();
               showToast('Structure deleted');
@@ -5029,6 +6453,7 @@
         bindField('f-structure-id', 'structureId', function () {
           showValidationUI();
           updateActiveSidebarCard();
+          renderPhotoGrid();
         });
         bindField('f-structure-type', 'structureType', function (st, el) {
           const otherEl = document.getElementById('f-structure-type-other');
@@ -5177,6 +6602,43 @@
         document.getElementById('area-btn-redo').addEventListener('click', function () { areaPad.redo(); });
         document.getElementById('area-btn-clear').addEventListener('click', function () { areaPad.clear(); });
 
+        // --- Field Photos Controls & Viewer Modal ---
+        document.getElementById('btn-take-photo').addEventListener('click', function () {
+          if (isCapacitorNative() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Camera) {
+            captureNativePhoto('CAMERA');
+          } else {
+            document.getElementById('input-camera-photo').click();
+          }
+        });
+        document.getElementById('btn-gallery-photo').addEventListener('click', function () {
+          if (isCapacitorNative() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Camera) {
+            captureNativePhoto('PHOTOS');
+          } else {
+            document.getElementById('input-gallery-photo').click();
+          }
+        });
+        document.getElementById('input-camera-photo').addEventListener('change', function (e) {
+          if (e.target.files && e.target.files.length) {
+            handlePhotoFileInput(e.target.files);
+            e.target.value = '';
+          }
+        });
+        document.getElementById('input-gallery-photo').addEventListener('change', function (e) {
+          if (e.target.files && e.target.files.length) {
+            handlePhotoFileInput(e.target.files);
+            e.target.value = '';
+          }
+        });
+        document.getElementById('btn-export-struct-photos').addEventListener('click', function () {
+          exportPhotosZip('structure');
+        });
+        document.getElementById('btn-export-job-photos').addEventListener('click', function () {
+          exportPhotosZip('job');
+        });
+        document.getElementById('photo-modal-close').addEventListener('click', closePhotoViewerModal);
+        document.getElementById('photo-modal-save').addEventListener('click', savePhotoModalChanges);
+        document.getElementById('photo-modal-delete').addEventListener('click', deleteActiveViewerPhoto);
+
         // --- Modal Events ---
         document.getElementById('m-job-cancel').addEventListener('click', closeJobModal);
         document.getElementById('m-job-save').addEventListener('click', saveJobModal);
@@ -5188,8 +6650,10 @@
             'Delete Job',
             'Permanently delete Job "' + job.jobNumber + '" and all ' + job.structures.length + ' structure(s)?',
             function () {
+              const removedJob = db.jobs[job.jobNumber];
               delete db.jobs[job.jobNumber];
               delete uiState.lastUidByJob[job.jobNumber];
+              cleanupPhotosForJob(removedJob);
               uiState.activeJobNumber = getJobKeys(db.jobs)[0];
               restoreSelectedStructureIndex();
               saveUIState();
@@ -5233,10 +6697,11 @@
             return;
           }
           if (e.key === 'Escape') {
-            ['modal-job', 'modal-review', 'modal-confirm', 'modal-dev'].forEach(function (id) {
+            ['modal-job', 'modal-photo-viewer', 'modal-review', 'modal-confirm', 'modal-dev'].forEach(function (id) {
               const m = document.getElementById(id);
               if (m && !m.classList.contains('hidden')) {
                 if (id === 'modal-confirm') closeConfirm();
+                else if (id === 'modal-photo-viewer') closePhotoViewerModal();
                 else m.classList.add('hidden');
               }
             });
@@ -5265,6 +6730,10 @@
         renderEditor();
         await loadDBFromStorage();
         renderEditor();
+        appHydrated = true;
+        if (pendingRestoredPhotos.length) {
+          await drainPendingRestoredPhotos();
+        }
       }
 
       if (document.readyState === 'loading') {

@@ -1,84 +1,594 @@
-{
-"name": "Build Manhole Dipper Pro APK",
-"on": {
-"workflow_dispatch": {},
-"push": {
-"paths": [
-"manhole-dipper-pro.html",
-"manhole_dipper_pro.html",
-"invert_sheet_app.html",
-"index.html",
-"icon.png",
-"icon.jpg",
-"icon.jpeg",
-"assets/icon.png",
-"assets/icon.jpg",
-".github/workflows/build-apk.yml"
-]
-}
-},
-"jobs": {
-"build-android-apk": {
-"runs-on": "ubuntu-latest",
-"steps": [
-{
-"name": "Checkout repository",
-"uses": "actions/checkout@v4"
-},
-{
-"name": "Setup Node.js 22",
-"uses": "actions/setup-node@v4",
-"with": {
-"node-version": "22"
-}
-},
-{
-"name": "Setup Java 21",
-"uses": "actions/setup-java@v4",
-"with": {
-"distribution": "temurin",
-"java-version": "21"
-}
-},
-{
-"name": "Prepare web assets",
-"run": "mkdir -p www && if test -f manhole-dipper-pro.html; then cp manhole-dipper-pro.html www/index.html; elif test -f manhole_dipper_pro.html; then cp manhole_dipper_pro.html www/index.html; elif test -f invert_sheet_app.html; then cp invert_sheet_app.html www/index.html; elif test -f index.html; then cp index.html www/index.html; else echo 'ERROR: Could not find manhole-dipper-pro.html in repo root.' && exit 1; fi"
-},
-{
-"name": "Initialize Capacitor 7 and Plugins",
-"run": "npm init -y && npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7 @capacitor/app@7"
-},
-{
-"name": "Configure Capacitor Project",
-"run": "npx cap init 'Manhole Dipper Pro' com.manholedipperpro.field --web-dir www"
-},
-{
-"name": "Generate Android Project and Sync Plugins",
-"run": "npx cap add android && npx cap sync android"
-},
-{
-"name": "Generate Android App Icon and Splash Screen",
-"run": "mkdir -p assets && if test -f icon.png; then cp icon.png assets/raw-icon; elif test -f icon.jpg; then cp icon.jpg assets/raw-icon; elif test -f icon.jpeg; then cp icon.jpeg assets/raw-icon; elif test -f assets/icon.png; then cp assets/icon.png assets/raw-icon; elif test -f assets/icon.jpg; then cp assets/icon.jpg assets/raw-icon; fi && if test -f assets/raw-icon; then sudo apt-get update && sudo apt-get install -y imagemagick && magick assets/raw-icon -resize 1024x1024 -background white -gravity center -extent 1024x1024 assets/icon-only.png && magick assets/raw-icon -resize 780x780 -background white -gravity center -extent 1024x1024 assets/icon-foreground.png && magick -size 1024x1024 xc:white assets/icon-background.png && magick assets/raw-icon -resize 1024x1024 -background white -gravity center -extent 2732x2732 assets/splash.png && magick assets/raw-icon -resize 1024x1024 -background white -gravity center -extent 2732x2732 assets/splash-dark.png && rm -f assets/raw-icon && npm install -D @capacitor/assets && npx capacitor-assets generate --android --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#ffffff' --splashBackgroundColor '#ffffff' --splashBackgroundColorDark '#ffffff'; else echo 'No icon file found - using default Capacitor icon.'; fi"
-},
-{
-"name": "Compile Android APK",
-"working-directory": "android",
-"run": "chmod +x gradlew && ./gradlew assembleDebug"
-},
-{
-"name": "Package APK Artifact",
-"run": "cp android/app/build/outputs/apk/debug/app-debug.apk ManholeDipperPro.apk && ls -lh ManholeDipperPro.apk"
-},
-{
-"name": "Upload ManholeDipperPro.apk",
-"uses": "actions/upload-artifact@v4",
-"with": {
-"name": "ManholeDipperPro-APK",
-"path": "ManholeDipperPro.apk",
-"retention-days": 30
-}
-}
-]
-}
-}
-}
+name: Build Manhole Dipper Pro APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Optional versionName override (e.g. 1.2.0)"
+        required: false
+        type: string
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "manhole-dipper-pro.html"
+      - "icon.png"
+      - "icon.jpeg"
+      - "icon.jpg"
+      - "assets/icon.png"
+      - "assets/icon.jpeg"
+      - "assets/icon.jpg"
+      - ".github/workflows/build-apk.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  validate-html:
+    name: Validate HTML & JS Syntax
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.changes.outputs.should_build }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate manhole-dipper-pro.html structure and JS syntax
+        run: |
+          set -euo pipefail
+          node <<'EOF'
+          const fs = require('fs');
+          const vm = require('vm');
+
+          const htmlPath = 'manhole-dipper-pro.html';
+          if (!fs.existsSync(htmlPath)) {
+            console.error(`ERROR: Required file '${htmlPath}' not found in repository root.`);
+            process.exit(1);
+          }
+
+          const html = fs.readFileSync(htmlPath, 'utf8');
+          if (!html.trim()) {
+            console.error(`ERROR: '${htmlPath}' is empty.`);
+            process.exit(1);
+          }
+
+          const requiredMarkers = [
+            { name: '<!DOCTYPE html>', pattern: /<!doctype\s+html>/i },
+            { name: '<html', pattern: /<html\b/i },
+            { name: '</html>', pattern: /<\/html>/i },
+            { name: '<body', pattern: /<body\b/i },
+            { name: '</body>', pattern: /<\/body>/i },
+          ];
+          for (const marker of requiredMarkers) {
+            if (!marker.pattern.test(html)) {
+              console.error(`ERROR: '${htmlPath}' is missing required HTML marker: ${marker.name}`);
+              process.exit(1);
+            }
+          }
+
+          const scriptRegex = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+          let match;
+          let checkedScripts = 0;
+          while ((match = scriptRegex.exec(html)) !== null) {
+            const attrs = match[1] || '';
+            const code = match[2] || '';
+            if (/\bsrc\s*=/i.test(attrs)) continue;
+            if (/\btype\s*=\s*["']application\/(ld\+)?json["']/i.test(attrs)) continue;
+            checkedScripts += 1;
+            const prefix = html.slice(0, match.index);
+            const lineOffset = prefix.split('\n').length - 1;
+            new vm.Script(code, {
+              filename: `${htmlPath}:inline-script-${checkedScripts}`,
+              lineOffset,
+            });
+          }
+
+          if (checkedScripts === 0) {
+            console.error(`ERROR: No inline <script> blocks found in '${htmlPath}'.`);
+            process.exit(1);
+          }
+
+          console.log(`PASS: '${htmlPath}' (${html.length} bytes, ${checkedScripts} inline script block(s)) parsed cleanly.`);
+          EOF
+
+      - name: Determine whether APK build is required
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            echo "Pull request detected: HTML/JS validation passed; skipping full APK compile."
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$REF_TYPE" = "tag" ]; then
+            echo "Manual dispatch or tag push detected: APK build required."
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            CHANGED_FILES=$(git diff --name-only "$BEFORE_SHA" "$AFTER_SHA")
+            echo "Changed files:"
+            echo "$CHANGED_FILES"
+            if printf '%s\n' "$CHANGED_FILES" | grep -Eq '^(manhole-dipper-pro\.html|icon\.(png|jpe?g)|assets/icon\.(png|jpe?g)|\.github/workflows/build-apk\.yml)$'; then
+              echo "Build-relevant files changed: APK build required."
+              echo "should_build=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "No build-relevant files changed: skipping APK build."
+              echo "should_build=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "No valid previous commit for diff: defaulting to APK build."
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build-android-apk:
+    name: Build Android APK
+    needs: validate-html
+    if: needs.validate-html.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      # package.json and android/ are generated dynamically during this job,
+      # so actions/cache is used explicitly rather than setup-node/setup-java built-in caches.
+      - name: Cache npm packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-cap7-${{ hashFiles('.github/workflows/build-apk.yml') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-cap7-
+
+      - name: Cache Gradle caches and wrapper
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-cap7-${{ hashFiles('.github/workflows/build-apk.yml') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-cap7-
+
+      - name: Resolve version metadata
+        id: meta
+        env:
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          VERSION_CODE="${RUN_NUMBER}"
+          if ! [[ "$VERSION_CODE" =~ ^[0-9]+$ ]] || [ "$VERSION_CODE" -lt 1 ]; then
+            echo "ERROR: Invalid versionCode '$VERSION_CODE'."
+            exit 1
+          fi
+
+          if [ -n "$INPUT_VERSION_NAME" ]; then
+            RAW_VERSION="${INPUT_VERSION_NAME#v}"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            RAW_VERSION="${REF_NAME#v}"
+          else
+            RAW_VERSION="1.0.${VERSION_CODE}"
+          fi
+
+          VERSION_NAME=$(printf '%s' "$RAW_VERSION" | tr -cd 'A-Za-z0-9._-')
+          if [ -z "$VERSION_NAME" ]; then
+            echo "ERROR: Derived versionName is empty."
+            exit 1
+          fi
+
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Resolved Android versionName=${VERSION_NAME}, versionCode=${VERSION_CODE}"
+
+      - name: Prepare web assets
+        run: |
+          set -euo pipefail
+          if [ ! -f "manhole-dipper-pro.html" ]; then
+            echo "ERROR: Required file 'manhole-dipper-pro.html' not found in repository root."
+            exit 1
+          fi
+          mkdir -p www
+          cp manhole-dipper-pro.html www/index.html
+          ls -lh www/index.html
+
+      - name: Install pinned Capacitor 7 and plugins
+        run: |
+          set -euo pipefail
+          npm init -y
+          npm install --no-audit --no-fund \
+            @capacitor/core@7 \
+            @capacitor/cli@7 \
+            @capacitor/android@7 \
+            @capacitor/filesystem@7 \
+            @capacitor/share@7 \
+            @capacitor/app@7 \
+            @capacitor/camera@7
+          npm install -D --no-audit --no-fund @capacitor/assets@3
+
+      - name: Configure and generate Android project
+        run: |
+          set -euo pipefail
+          npx cap init "Manhole Dipper Pro" com.manholedipperpro.field --web-dir www
+          npx cap add android
+          npx cap sync android
+
+      - name: Configure AndroidManifest permissions and FileProvider paths
+        run: |
+          set -euo pipefail
+          node <<'EOF'
+          const fs = require('fs');
+          const path = require('path');
+
+          const manifestPath = path.join('android', 'app', 'src', 'main', 'AndroidManifest.xml');
+          if (!fs.existsSync(manifestPath)) {
+            console.error(`ERROR: AndroidManifest.xml not found at ${manifestPath}`);
+            process.exit(1);
+          }
+
+          let manifest = fs.readFileSync(manifestPath, 'utf8');
+          if (!manifest.includes('androidx.core.content.FileProvider')) {
+            console.error('ERROR: Expected Capacitor FileProvider declaration in AndroidManifest.xml.');
+            process.exit(1);
+          }
+
+          const entries = [
+            {
+              check: 'android.permission.CAMERA',
+              xml: '    <uses-permission android:name="android.permission.CAMERA" />',
+            },
+            {
+              check: 'android.hardware.camera',
+              xml: '    <uses-feature android:name="android.hardware.camera" android:required="false" />',
+            },
+            {
+              check: 'android.permission.READ_MEDIA_IMAGES',
+              xml: '    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
+            },
+            {
+              check: 'android.permission.READ_EXTERNAL_STORAGE',
+              xml: '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+            },
+            {
+              check: 'android.permission.WRITE_EXTERNAL_STORAGE',
+              xml: '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />',
+            },
+          ];
+
+          const toInsert = entries
+            .filter((entry) => !manifest.includes(entry.check))
+            .map((entry) => entry.xml);
+
+          if (toInsert.length > 0) {
+            if (!manifest.includes('</manifest>')) {
+              console.error('ERROR: Malformed AndroidManifest.xml (missing </manifest>).');
+              process.exit(1);
+            }
+            manifest = manifest.replace(
+              '</manifest>',
+              `${toInsert.join('\n')}\n</manifest>`
+            );
+            fs.writeFileSync(manifestPath, manifest, 'utf8');
+            console.log(`Updated ${manifestPath} with ${toInsert.length} Camera/Storage declarations.`);
+          } else {
+            console.log(`${manifestPath} already contains required Camera/Storage declarations.`);
+          }
+
+          const filePathsXmlPath = path.join('android', 'app', 'src', 'main', 'res', 'xml', 'file_paths.xml');
+          fs.mkdirSync(path.dirname(filePathsXmlPath), { recursive: true });
+          let filePathsXml = fs.existsSync(filePathsXmlPath)
+            ? fs.readFileSync(filePathsXmlPath, 'utf8')
+            : '<?xml version="1.0" encoding="utf-8"?>\n<paths xmlns:android="http://schemas.android.com/apk/res/android">\n</paths>\n';
+
+          const pathEntries = [
+            {
+              check: 'name="external_documents"',
+              xml: '    <external-path name="external_documents" path="Documents/" />',
+            },
+            {
+              check: '<external-files-path',
+              xml: '    <external-files-path name="external_app_files" path="." />',
+            },
+            {
+              check: '<files-path',
+              xml: '    <files-path name="internal_files" path="." />',
+            },
+            {
+              check: '<cache-path',
+              xml: '    <cache-path name="cache_files" path="." />',
+            },
+          ];
+
+          const missingPaths = pathEntries
+            .filter((entry) => !filePathsXml.includes(entry.check))
+            .map((entry) => entry.xml);
+
+          if (missingPaths.length > 0) {
+            filePathsXml = filePathsXml.replace(
+              '</paths>',
+              `${missingPaths.join('\n')}\n</paths>`
+            );
+            fs.writeFileSync(filePathsXmlPath, filePathsXml, 'utf8');
+            console.log(`Updated ${filePathsXmlPath} with ${missingPaths.length} FileProvider path(s).`);
+          }
+          EOF
+
+      - name: Generate Android app icon and splash screen
+        run: |
+          set -euo pipefail
+          ICON_SRC=""
+          for candidate in icon.png icon.jpeg icon.jpg assets/icon.png assets/icon.jpeg assets/icon.jpg; do
+            if [ -f "$candidate" ]; then
+              ICON_SRC="$candidate"
+              break
+            fi
+          done
+
+          if [ -z "$ICON_SRC" ]; then
+            echo "::warning::No app icon found (checked icon.png, icon.jpeg, icon.jpg, assets/icon.*); using default Capacitor icon."
+            exit 0
+          fi
+
+          echo "Using app icon source: $ICON_SRC"
+          mkdir -p assets
+          ICON_SRC="$ICON_SRC" node <<'EOF'
+          const fs = require('fs');
+          const path = require('path');
+
+          const assetsPkgDir = path.dirname(require.resolve('@capacitor/assets/package.json'));
+          const sharpPath = require.resolve('sharp', { paths: [process.cwd(), assetsPkgDir] });
+          const sharp = require(sharpPath);
+
+          (async () => {
+            const src = process.env.ICON_SRC;
+            const white = { r: 255, g: 255, b: 255, alpha: 1 };
+
+            const icon1024 = await sharp(src)
+              .rotate()
+              .resize(1024, 1024, { fit: 'contain', background: white })
+              .flatten({ background: white })
+              .png()
+              .toBuffer();
+
+            fs.writeFileSync('assets/icon-only.png', icon1024);
+
+            const fg780 = await sharp(icon1024)
+              .resize(780, 780)
+              .png()
+              .toBuffer();
+
+            await sharp({ create: { width: 1024, height: 1024, channels: 4, background: white } })
+              .composite([{ input: fg780, gravity: 'center' }])
+              .flatten({ background: white })
+              .png()
+              .toFile('assets/icon-foreground.png');
+
+            await sharp({ create: { width: 1024, height: 1024, channels: 4, background: white } })
+              .flatten({ background: white })
+              .png()
+              .toFile('assets/icon-background.png');
+
+            await sharp({ create: { width: 2732, height: 2732, channels: 4, background: white } })
+              .composite([{ input: icon1024, gravity: 'center' }])
+              .flatten({ background: white })
+              .png()
+              .toFile('assets/splash.png');
+
+            fs.copyFileSync('assets/splash.png', 'assets/splash-dark.png');
+            console.log('Generated Capacitor icon and splash source PNGs via sharp.');
+          })().catch((err) => {
+            console.error('ERROR: Failed to generate icon/splash assets:', err);
+            process.exit(1);
+          });
+          EOF
+
+          npx capacitor-assets generate \
+            --android \
+            --iconBackgroundColor '#ffffff' \
+            --iconBackgroundColorDark '#ffffff' \
+            --splashBackgroundColor '#ffffff' \
+            --splashBackgroundColorDark '#ffffff'
+
+      - name: Configure Gradle versioning and release signing
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+        run: |
+          set -euo pipefail
+          IS_SIGNED="false"
+
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > android/app/release-keystore.jks
+            keytool -list -keystore android/app/release-keystore.jks -storepass:env KEYSTORE_PASS -alias "$KEY_ALIAS" >/dev/null
+            IS_SIGNED="true"
+            echo "Release keystore verified for alias '${KEY_ALIAS}'."
+          else
+            echo "::warning::Release signing secrets (ANDROID_KEYSTORE_BASE64, KEYSTORE_PASS, KEY_ALIAS, KEY_PASS) are not fully configured. Falling back to Debug APK."
+          fi
+
+          IS_SIGNED="$IS_SIGNED" node <<'EOF'
+          const fs = require('fs');
+          const gradlePath = 'android/app/build.gradle';
+
+          if (!fs.existsSync(gradlePath)) {
+            console.error(`ERROR: ${gradlePath} not found.`);
+            process.exit(1);
+          }
+
+          let gradle = fs.readFileSync(gradlePath, 'utf8');
+          const versionCode = process.env.VERSION_CODE;
+          const versionName = process.env.VERSION_NAME;
+          const isSigned = process.env.IS_SIGNED === 'true';
+
+          if (!/\bversionCode\s+\d+/.test(gradle)) {
+            console.error(`ERROR: Could not find versionCode in ${gradlePath}.`);
+            process.exit(1);
+          }
+          if (!/\bversionName\s+["'][^"']*["']/.test(gradle)) {
+            console.error(`ERROR: Could not find versionName in ${gradlePath}.`);
+            process.exit(1);
+          }
+
+          gradle = gradle.replace(/\bversionCode\s+\d+/, `versionCode ${versionCode}`);
+          gradle = gradle.replace(/\bversionName\s+["'][^"']*["']/, `versionName "${versionName}"`);
+
+          if (isSigned) {
+            const signingBlock = [
+              '    signingConfigs {',
+              '        release {',
+              '            storeFile file("release-keystore.jks")',
+              '            storePassword System.getenv("KEYSTORE_PASS")',
+              '            keyAlias System.getenv("KEY_ALIAS")',
+              '            keyPassword System.getenv("KEY_PASS")',
+              '        }',
+              '    }',
+              '    ',
+            ].join('\n');
+
+            if (!/\bbuildTypes\s*\{/.test(gradle)) {
+              console.error(`ERROR: Could not find buildTypes block in ${gradlePath}.`);
+              process.exit(1);
+            }
+            gradle = gradle.replace(/(\bbuildTypes\s*\{)/, `${signingBlock}$1`);
+
+            const releaseRegex = /(\bbuildTypes\s*\{[\s\S]*?\brelease\s*\{)/;
+            if (!releaseRegex.test(gradle)) {
+              console.error(`ERROR: Could not find buildTypes.release block in ${gradlePath}.`);
+              process.exit(1);
+            }
+            gradle = gradle.replace(releaseRegex, `$1\n            signingConfig signingConfigs.release`);
+          }
+
+          fs.writeFileSync(gradlePath, gradle, 'utf8');
+          console.log(`Patched ${gradlePath} (versionCode=${versionCode}, versionName=${versionName}, signed=${isSigned}).`);
+          EOF
+
+          if [ "$IS_SIGNED" = "true" ]; then
+            echo "build_type=release" >> "$GITHUB_OUTPUT"
+            echo "gradle_task=assembleRelease" >> "$GITHUB_OUTPUT"
+            echo "apk_source=android/app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_OUTPUT"
+          else
+            echo "build_type=debug" >> "$GITHUB_OUTPUT"
+            echo "gradle_task=assembleDebug" >> "$GITHUB_OUTPUT"
+            echo "apk_source=android/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compile Android APK
+        working-directory: android
+        env:
+          GRADLE_TASK: ${{ steps.signing.outputs.gradle_task }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew "$GRADLE_TASK" --no-daemon
+          rm -f ~/.gradle/caches/modules-2/modules-2.lock
+
+      - name: Remove temporary release keystore
+        if: always()
+        run: rm -f android/app/release-keystore.jks
+
+      - name: Package APK and generate SHA256 checksums
+        id: package
+        env:
+          APK_SOURCE: ${{ steps.signing.outputs.apk_source }}
+          BUILD_TYPE: ${{ steps.signing.outputs.build_type }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "$APK_SOURCE" ]; then
+            echo "ERROR: Expected APK not found at '${APK_SOURCE}'."
+            exit 1
+          fi
+
+          VERSIONED_APK="ManholeDipperPro-v${VERSION_NAME}-${BUILD_TYPE}.apk"
+          cp "$APK_SOURCE" ManholeDipperPro.apk
+          cp "$APK_SOURCE" "$VERSIONED_APK"
+          sha256sum ManholeDipperPro.apk "$VERSIONED_APK" > SHA256SUMS.txt
+
+          ls -lh ManholeDipperPro.apk "$VERSIONED_APK" SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+          echo "versioned_apk=${VERSIONED_APK}" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## Manhole Dipper Pro APK Build Summary"
+            echo ""
+            echo "- **Version Name:** \`${VERSION_NAME}\`"
+            echo "- **Version Code:** \`${VERSION_CODE}\`"
+            echo "- **Build Type:** \`${BUILD_TYPE}\`"
+            echo "- **APK File:** \`${VERSIONED_APK}\`"
+            echo ""
+            echo "### SHA256 Checksums"
+            echo '```text'
+            cat SHA256SUMS.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ManholeDipperPro-APK
+          path: |
+            ManholeDipperPro.apk
+            ${{ steps.package.outputs.versioned_apk }}
+            SHA256SUMS.txt
+          retention-days: 30
+
+      - name: Publish GitHub Release on version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            ManholeDipperPro.apk
+            ${{ steps.package.outputs.versioned_apk }}
+            SHA256SUMS.txt
