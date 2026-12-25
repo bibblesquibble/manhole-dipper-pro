@@ -4,8 +4,9 @@
 "workflow_dispatch": {},
 "push": {
 "paths": [
-"invert_sheet_app.html",
+"manhole-dipper-pro.html",
 "manhole_dipper_pro.html",
+"invert_sheet_app.html",
 "index.html",
 ".github/workflows/build-apk.yml"
 ]
@@ -36,7 +37,7 @@
 },
 {
 "name": "Prepare web assets",
-"run": "mkdir -p www && if [ -f invert_sheet_app.html ]; then cp invert_sheet_app.html www/index.html; elif [ -f manhole_dipper_pro.html ]; then cp manhole_dipper_pro.html www/index.html; elif [ -f index.html ]; then cp index.html www/index.html; else echo 'ERROR: Could not find invert_sheet_app.html, manhole_dipper_pro.html, or index.html in repo root.' && exit 1; fi"
+"run": "mkdir -p www && if [ -f manhole-dipper-pro.html ]; then cp manhole-dipper-pro.html www/index.html; elif [ -f manhole_dipper_pro.html ]; then cp manhole_dipper_pro.html www/index.html; elif [ -f invert_sheet_app.html ]; then cp invert_sheet_app.html www/index.html; elif [ -f index.html ]; then cp index.html www/index.html; else echo 'ERROR: Could not find manhole-dipper-pro.html in repo root.' && exit 1; fi"
 },
 {
 "name": "Initialize Capacitor 7 and Plugins",
