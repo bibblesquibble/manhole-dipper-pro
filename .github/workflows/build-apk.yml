@@ -8,6 +8,11 @@
 "manhole_dipper_pro.html",
 "invert_sheet_app.html",
 "index.html",
+"icon.png",
+"icon.jpg",
+"icon.jpeg",
+"assets/icon.png",
+"assets/icon.jpg",
 ".github/workflows/build-apk.yml"
 ]
 }
@@ -37,7 +42,7 @@
 },
 {
 "name": "Prepare web assets",
-"run": "mkdir -p www && if [ -f manhole-dipper-pro.html ]; then cp manhole-dipper-pro.html www/index.html; elif [ -f manhole_dipper_pro.html ]; then cp manhole_dipper_pro.html www/index.html; elif [ -f invert_sheet_app.html ]; then cp invert_sheet_app.html www/index.html; elif [ -f index.html ]; then cp index.html www/index.html; else echo 'ERROR: Could not find manhole-dipper-pro.html in repo root.' && exit 1; fi"
+"run": "mkdir -p www && if test -f manhole-dipper-pro.html; then cp manhole-dipper-pro.html www/index.html; elif test -f manhole_dipper_pro.html; then cp manhole_dipper_pro.html www/index.html; elif test -f invert_sheet_app.html; then cp invert_sheet_app.html www/index.html; elif test -f index.html; then cp index.html www/index.html; else echo 'ERROR: Could not find manhole-dipper-pro.html in repo root.' && exit 1; fi"
 },
 {
 "name": "Initialize Capacitor 7 and Plugins",
@@ -50,6 +55,10 @@
 {
 "name": "Generate Android Project and Sync Plugins",
 "run": "npx cap add android && npx cap sync android"
+},
+{
+"name": "Generate Android App Icon and Splash Screen",
+"run": "SRC='' && if test -f icon.png; then SRC=icon.png; elif test -f icon.jpg; then SRC=icon.jpg; elif test -f icon.jpeg; then SRC=icon.jpeg; elif test -f assets/icon.png; then SRC=assets/icon.png; elif test -f assets/icon.jpg; then SRC=assets/icon.jpg; fi && if test x$SRC != x; then mkdir -p assets && sudo apt-get update && sudo apt-get install -y imagemagick && convert $SRC -resize 1024x1024 -background white -gravity center -extent 1024x1024 assets/icon-only.png && convert$SRC -resize 780x780 -background white -gravity center -extent 1024x1024 assets/icon-foreground.png && convert -size 1024x1024 xc:white assets/icon-background.png && convert $SRC -resize 1024x1024 -background white -gravity center -extent 2732x2732 assets/splash.png && convert$SRC -resize 1024x1024 -background white -gravity center -extent 2732x2732 assets/splash-dark.png && npm install -D @capacitor/assets && npx capacitor-assets generate --android --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#ffffff' --splashBackgroundColor '#ffffff' --splashBackgroundColorDark '#ffffff'; else echo 'No icon.jpg or icon.png found - using default Capacitor icon.'; fi"
 },
 {
 "name": "Compile Android APK",
