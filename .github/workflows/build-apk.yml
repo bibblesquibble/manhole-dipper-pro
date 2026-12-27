@@ -357,15 +357,24 @@ jobs:
         run: |
           set -euo pipefail
           ICON_SRC=""
-          for candidate in icon.png icon.jpeg icon.jpg assets/icon.png assets/icon.jpeg assets/icon.jpg; do
-            if [ -f "$candidate" ]; then
-              ICON_SRC="$candidate"
-              break
-            fi
-          done
+          if [ -f "icon.png" ]; then
+            ICON_SRC="icon.png"
+            for stale in icon.jpg icon.jpeg assets/icon.jpg assets/icon.jpeg; do
+              if [ -f "$stale" ]; then
+                echo "::warning::Ignoring stale icon file '${stale}' because root 'icon.png' takes priority."
+              fi
+            done
+          else
+            for candidate in assets/icon.png icon.jpeg icon.jpg assets/icon.jpeg assets/icon.jpg; do
+              if [ -f "$candidate" ]; then
+                ICON_SRC="$candidate"
+                break
+              fi
+            done
+          fi
 
           if [ -z "$ICON_SRC" ]; then
-            echo "::warning::No app icon found (checked icon.png, icon.jpeg, icon.jpg, assets/icon.*); using default Capacitor icon."
+            echo "::warning::No app icon found (checked icon.png first, then assets/icon.png, icon.jpeg, icon.jpg); using default Capacitor icon."
             exit 0
           fi
 
@@ -381,53 +390,118 @@ jobs:
 
           (async () => {
             const src = process.env.ICON_SRC;
-            const white = { r: 255, g: 255, b: 255, alpha: 1 };
+            const fallbackBg = { r: 19, g: 47, b: 76, alpha: 1 }; // #132f4c
 
+            // Sample 4 corner edge patches of icon.png to match the dark blueprint background seamlessly
+            const { data, info } = await sharp(src)
+              .rotate()
+              .ensureAlpha()
+              .raw()
+              .toBuffer({ resolveWithObject: true });
+
+            const patch = Math.max(1, Math.min(8, Math.floor(Math.min(info.width, info.height) / 16)));
+            const corners = [
+              [0, 0],
+              [info.width - patch, 0],
+              [0, info.height - patch],
+              [info.width - patch, info.height - patch],
+            ];
+
+            let rSum = 0;
+            let gSum = 0;
+            let bSum = 0;
+            let count = 0;
+
+            for (const [cx, cy] of corners) {
+              for (let dy = 0; dy < patch; dy++) {
+                for (let dx = 0; dx < patch; dx++) {
+                  const idx = ((cy + dy) * info.width + (cx + dx)) * info.channels;
+                  const alpha = info.channels >= 4 ? data[idx + 3] : 255;
+                  if (alpha >= 200) {
+                    rSum += data[idx];
+                    gSum += data[idx + 1];
+                    bSum += data[idx + 2];
+                    count += 1;
+                  }
+                }
+              }
+            }
+
+            const bgRgb = count > 0
+              ? {
+                  r: Math.round(rSum / count),
+                  g: Math.round(gSum / count),
+                  b: Math.round(bSum / count),
+                  alpha: 1,
+                }
+              : fallbackBg;
+
+            const bgHex = '#' + [bgRgb.r, bgRgb.g, bgRgb.b]
+              .map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0'))
+              .join('');
+
+            fs.writeFileSync('assets/.bg-hex', bgHex, 'utf8');
+            console.log(`Sampled corner edge background from '${src}' (${count} px): rgb(${bgRgb.r}, ${bgRgb.g}, ${bgRgb.b}) -> ${bgHex}`);
+
+            // 1. assets/icon-only.png (1024x1024, full-bleed cover)
             const icon1024 = await sharp(src)
               .rotate()
-              .resize(1024, 1024, { fit: 'contain', background: white })
-              .flatten({ background: white })
+              .resize(1024, 1024, { fit: 'cover', position: 'centre' })
+              .flatten({ background: bgRgb })
               .png()
               .toBuffer();
 
             fs.writeFileSync('assets/icon-only.png', icon1024);
 
-            const fg780 = await sharp(icon1024)
-              .resize(780, 780)
-              .png()
-              .toBuffer();
-
-            await sharp({ create: { width: 1024, height: 1024, channels: 4, background: white } })
-              .composite([{ input: fg780, gravity: 'center' }])
-              .flatten({ background: white })
-              .png()
-              .toFile('assets/icon-foreground.png');
-
-            await sharp({ create: { width: 1024, height: 1024, channels: 4, background: white } })
-              .flatten({ background: white })
+            // 2. assets/icon-background.png (1024x1024, solid bgHex — zero white)
+            await sharp({ create: { width: 1024, height: 1024, channels: 4, background: bgRgb } })
+              .flatten({ background: bgRgb })
               .png()
               .toFile('assets/icon-background.png');
 
-            await sharp({ create: { width: 2732, height: 2732, channels: 4, background: white } })
+            // 3. assets/icon-foreground.png (1024x1024: icon resized 800x800 cover dead-center on solid bgHex)
+            const fg800 = await sharp(src)
+              .rotate()
+              .resize(800, 800, { fit: 'cover', position: 'centre' })
+              .flatten({ background: bgRgb })
+              .png()
+              .toBuffer();
+
+            await sharp({ create: { width: 1024, height: 1024, channels: 4, background: bgRgb } })
+              .composite([{ input: fg800, gravity: 'center' }])
+              .flatten({ background: bgRgb })
+              .png()
+              .toFile('assets/icon-foreground.png');
+
+            // 4 & 5. assets/splash.png and assets/splash-dark.png (2732x2732, solid bgHex, 1024x1024 icon dead-center)
+            await sharp({ create: { width: 2732, height: 2732, channels: 4, background: bgRgb } })
               .composite([{ input: icon1024, gravity: 'center' }])
-              .flatten({ background: white })
+              .flatten({ background: bgRgb })
               .png()
               .toFile('assets/splash.png');
 
             fs.copyFileSync('assets/splash.png', 'assets/splash-dark.png');
-            console.log('Generated Capacitor icon and splash source PNGs via sharp.');
+            console.log(`Generated full-bleed adaptive icon and splash source PNGs via sharp (bg=${bgHex}).`);
           })().catch((err) => {
             console.error('ERROR: Failed to generate icon/splash assets:', err);
             process.exit(1);
           });
           EOF
 
+          BG_HEX=$(tr -d '\r\n ' < assets/.bg-hex)
+          rm -f assets/.bg-hex
+          if ! [[ "$BG_HEX" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+            echo "::warning::Unexpected sampled background hex '${BG_HEX}'; falling back to #132f4c."
+            BG_HEX="#132f4c"
+          fi
+          echo "Passing sampled background color to capacitor-assets: ${BG_HEX}"
+
           npx capacitor-assets generate \
             --android \
-            --iconBackgroundColor '#ffffff' \
-            --iconBackgroundColorDark '#ffffff' \
-            --splashBackgroundColor '#ffffff' \
-            --splashBackgroundColorDark '#ffffff'
+            --iconBackgroundColor "$BG_HEX" \
+            --iconBackgroundColorDark "$BG_HEX" \
+            --splashBackgroundColor "$BG_HEX" \
+            --splashBackgroundColorDark "$BG_HEX"
 
       - name: Configure Gradle versioning and release signing
         id: signing
@@ -517,6 +591,73 @@ jobs:
             echo "gradle_task=assembleDebug" >> "$GITHUB_OUTPUT"
             echo "apk_source=android/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Configure Gradle Google Maven Central mirror
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.gradle/init.d
+          cat <<'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+          def mirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2/"
+          def mirrorNormalized = mirrorUrl.replaceAll(/\/+$/, "")
+          def mirrorName = "GoogleMavenCentralMirror"
+
+          def prependGoogleMirror = { repos ->
+              def existing = repos.find { repo ->
+                  repo instanceof MavenArtifactRepository &&
+                  repo.url != null &&
+                  repo.url.toString().replaceAll(/\/+$/, "") == mirrorNormalized
+              }
+              if (existing != null) {
+                  if (repos.indexOf(existing) != 0) {
+                      repos.remove(existing)
+                      repos.addFirst(existing)
+                  }
+                  return
+              }
+              def mirrorRepo = repos.maven { MavenArtifactRepository repo ->
+                  repo.name = mirrorName
+                  repo.url = java.net.URI.create(mirrorUrl)
+              }
+              repos.remove(mirrorRepo)
+              repos.addFirst(mirrorRepo)
+          }
+
+          def allowProjectRepos = true
+
+          gradle.settingsEvaluated { settings ->
+              def pmRepos = settings.pluginManagement.repositories
+              if (pmRepos.isEmpty()) {
+                  pmRepos.gradlePluginPortal()
+                  pmRepos.google()
+                  pmRepos.mavenCentral()
+              }
+              prependGoogleMirror(pmRepos)
+
+              def drm = settings.dependencyResolutionManagement
+              def modeName = drm.repositoriesMode.getOrNull()?.name()
+              allowProjectRepos = (modeName != "FAIL_ON_PROJECT_REPOS")
+              if (!drm.repositories.isEmpty() || !allowProjectRepos) {
+                  prependGoogleMirror(drm.repositories)
+              }
+          }
+
+          gradle.beforeProject { project ->
+              prependGoogleMirror(project.buildscript.repositories)
+              if (allowProjectRepos) {
+                  prependGoogleMirror(project.repositories)
+              }
+          }
+
+          gradle.afterProject { project ->
+              if (allowProjectRepos && project.state.failure == null) {
+                  prependGoogleMirror(project.repositories)
+              }
+          }
+          EOF
+          echo "Configured ~/.gradle/init.d/maven-mirror.gradle (Google Maven Central mirror ahead of mavenCentral())."
+          ls -lh ~/.gradle/init.d/maven-mirror.gradle
 
       - name: Compile Android APK
         working-directory: android
