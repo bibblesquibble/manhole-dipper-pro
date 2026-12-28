@@ -1528,7 +1528,7 @@
             <thead>
               <tr>
                 <th style="text-align:center; width:6%;">#</th>
-                <th style="width:22%;">Dir / Thru</th>
+                <th style="width:22%;" title="Flow order: From (upstream) / To (downstream), e.g. W/E flows West to East">Dir / Thru <span style="font-weight:600; text-transform:none; color:var(--text-muted); font-size:10px;">(From/To)</span></th>
                 <th id="pipe-th-meas" style="width:17%;">Invert (MD ft)</th>
                 <th style="width:19%;">Size</th>
                 <th style="width:19%;">Material (Type)</th>
@@ -1552,7 +1552,7 @@
             <label for="f-adj-rings">Adj. Rings</label>
             <select id="f-adj-rings" class="select">
               <option value="">-- Select --</option>
-              <option value='0"'>0"</option>
+              <option value='0"'>/ (0")</option>
               <option value='2"'>2"</option>
               <option value='4"'>4"</option>
               <option value='6"'>6"</option>
@@ -1651,8 +1651,8 @@
               <button id="detail-btn-clear" type="button" class="tool-btn">Clear</button>
             </div>
             <div class="canvas-stage">
-              <canvas id="canvas-detail-guide" class="guide-layer" width="360" height="360"></canvas>
-              <canvas id="canvas-detail-ink" class="ink-layer" width="360" height="360"></canvas>
+              <canvas id="canvas-detail-guide" class="guide-layer" width="720" height="720"></canvas>
+              <canvas id="canvas-detail-ink" class="ink-layer" width="720" height="720"></canvas>
             </div>
           </div>
 
@@ -1674,8 +1674,8 @@
               <button id="area-btn-clear" type="button" class="tool-btn">Clear</button>
             </div>
             <div class="canvas-stage">
-              <canvas id="canvas-area-guide" class="guide-layer" width="360" height="360"></canvas>
-              <canvas id="canvas-area-ink" class="ink-layer" width="360" height="360"></canvas>
+              <canvas id="canvas-area-guide" class="guide-layer" width="720" height="720"></canvas>
+              <canvas id="canvas-area-ink" class="ink-layer" width="720" height="720"></canvas>
             </div>
           </div>
         </div>
@@ -1689,8 +1689,8 @@
         </h2>
 
         <div id="photo-storage-status" class="photo-storage-bar">
-          <span>Storage:</span>
-          <span class="photo-storage-badge">App Storage (export via .zip)</span>
+          <span>Folder: <strong id="photo-folder-preview">—</strong></span>
+          <span id="photo-storage-badge" class="photo-storage-badge">App Storage (export via .zip)</span>
         </div>
 
         <div class="photo-toolbar">
@@ -1758,6 +1758,10 @@
       <h3 class="modal-title">Pre-PDF Export Review</h3>
       <div id="review-summary-text" style="font-size:13.5px; color:#334155;"></div>
       <div id="review-stats" class="review-grid"></div>
+      <label id="review-blank-wrap" class="check-pill hidden" style="width:100%; justify-content:flex-start; font-size:13px;">
+        <input id="review-exclude-blank" type="checkbox" checked />
+        <span id="review-blank-label">Exclude blank structures from PDF</span>
+      </label>
       <div id="review-list" class="review-list hidden"></div>
       <div class="modal-actions">
         <button id="review-cancel" type="button" class="btn btn-outline">Back to Editor</button>
@@ -1808,6 +1812,7 @@
       </div>
       <div class="modal-actions">
         <button id="photo-modal-delete" type="button" class="btn btn-danger" style="margin-right:auto;">Delete Photo</button>
+        <button id="photo-modal-share" type="button" class="btn btn-outline">Share / Save</button>
         <button id="photo-modal-close" type="button" class="btn btn-outline">Close</button>
         <button id="photo-modal-save" type="button" class="btn btn-primary">Save Changes</button>
       </div>
@@ -1834,7 +1839,7 @@
         Runs strictly in isolated memory — never writes to your real jobs database.
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:6px;">
-        <button id="dev-run-unit" type="button" class="btn btn-primary btn-sm">Run 8 Core Unit Tests</button>
+        <button id="dev-run-unit" type="button" class="btn btn-primary btn-sm">Run 9 Core Unit Tests</button>
         <button id="dev-bench-50" type="button" class="btn btn-outline btn-sm">PDF Bench: 50 Structs</button>
         <button id="dev-bench-100" type="button" class="btn btn-outline btn-sm">PDF Bench: 100 Structs</button>
         <button id="dev-bench-200" type="button" class="btn btn-outline btn-sm">PDF Bench: 200 Structs</button>
@@ -2171,6 +2176,8 @@
         if (rawAdj === 'Other') {
           st.adjRings = 'Other';
           st.adjRingsOther = rawAdjOther;
+        } else if (rawAdj === '/' || rawAdj === '0' || rawAdj === '0"') {
+          st.adjRings = '0"';
         } else if (rawAdj && ADJ_SET.has(rawAdj)) {
           st.adjRings = rawAdj;
         } else if (rawAdj) {
@@ -2233,6 +2240,21 @@
         return /^-?(\d+(\.\d*)?|\.\d+)$/.test(t) ? Number(t) : NaN;
       }
 
+      function formatTwoDecimals(raw) {
+        const s = String(raw == null ? '' : raw).trim();
+        if (!s) return '';
+        const v = num(s);
+        return isNaN(v) ? s : v.toFixed(2);
+      }
+
+      function formatDateMMDDYYYY(raw) {
+        const s = String(raw == null ? '' : raw).trim();
+        if (!s) return '';
+        const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        if (!m) return s;
+        return String(m[2]).padStart(2, '0') + '/' + String(m[3]).padStart(2, '0') + '/' + m[1];
+      }
+
       function calcElev(rimStr, mdStr) {
         const r = num(rimStr);
         const m = num(mdStr);
@@ -2244,11 +2266,34 @@
         return st.structureType === 'Other' ? (st.structureTypeOther || '').trim() : st.structureType;
       }
 
+      // Preserves exact entered From / To flow order (NEVER flips W/E -> E/W or S/N -> N/S)
       function displayDir(p) {
         if (!p || !p.dir) return '';
         if (p.dir === 'Other') return (p.dirOther || '').trim().toUpperCase();
         if (p.dirTo && p.dirTo !== p.dir) return p.dir + '/' + p.dirTo;
         return p.dir;
+      }
+
+      function shouldDrawFlowArrow(structureType) {
+        return String(structureType || '').trim() !== 'Water Valve Vault';
+      }
+
+      // Computes exact unit flow vector (ux, uy) from upstream 'dir' toward downstream 'thru'
+      // Canvas axes: +x = East, -x = West, +y = South, -y = North. Returns null if suppressed or not a valid pair.
+      function computeFlowArrowVector(dirStr, structureType) {
+        if (!shouldDrawFlowArrow(structureType)) return null;
+        const s = String(dirStr || '').trim().toUpperCase();
+        if (s.indexOf('/') === -1) return null;
+        const parts = s.split('/').map(function (p) { return p.trim(); });
+        if (parts.length !== 2 || !parts[0] || !parts[1] || parts[0] === parts[1]) return null;
+        const angA = DIR_ANGLES[parts[0]];
+        const angB = DIR_ANGLES[parts[1]];
+        if (angA === undefined || angB === undefined) return null;
+        const dx = Math.cos(angB) - Math.cos(angA);
+        const dy = Math.sin(angB) - Math.sin(angA);
+        const len = Math.hypot(dx, dy);
+        if (!len) return null;
+        return { ux: dx / len, uy: dy / len, from: parts[0], to: parts[1] };
       }
 
       function displaySize(p) {
@@ -2264,7 +2309,9 @@
 
       function displayAdjRings(st) {
         if (!st || !st.adjRings) return '';
-        return st.adjRings === 'Other' ? (st.adjRingsOther || '').trim() : st.adjRings;
+        const val = st.adjRings === 'Other' ? (st.adjRingsOther || '').trim() : String(st.adjRings).trim();
+        if (val === '0"' || val === '0' || val === '/') return '/';
+        return val;
       }
 
       function displayBarrelDia(st) {
@@ -2279,6 +2326,23 @@
       function countPopulatedPipes(st) {
         if (!st || !Array.isArray(st.pipes)) return 0;
         return st.pipes.filter(isPipePopulated).length;
+      }
+
+      function isBlankStructure(st) {
+        if (!st) return true;
+        if (
+          String(st.structureId || '').trim() ||
+          String(st.location || '').trim() ||
+          String(st.rim || '').trim() ||
+          String(st.wse || '').trim() ||
+          String(st.sump || '').trim() ||
+          String(st.notes || '').trim()
+        ) {
+          return false;
+        }
+        if (countPopulatedPipes(st) > 0) return false;
+        if (st.detailImg || st.areaImg) return false;
+        return true;
       }
 
       function parseMaxPipeInches(p) {
@@ -2351,6 +2415,11 @@
         if (!String(st.rim || '').trim()) reminders.push('Missing Rim Elevation');
         if (countPopulatedPipes(st) === 0) {
           reminders.push(isTopOfPipe ? 'No top of pipe measurements entered' : 'No pipe inverts entered');
+        }
+        // Gentle non-blocking reminder if Top (Cone/Flat) is empty on a Manhole (never nag about Flowline)
+        const isManholeType = st.structureType === 'Sanitary' || st.structureType === 'Storm Manhole' || st.structureType === 'Manhole';
+        if (isManholeType && !st.cone && !st.flat) {
+          reminders.push('Top (Cone / Flat) not selected');
         }
 
         // Numeric & depth validations
@@ -3052,13 +3121,80 @@
       /* -----------------------------------------------------------------------
          6. TWO-LAYER DRAWING PAD (Guide Layer + Transparent Ink + Palm Reject)
          ----------------------------------------------------------------------- */
+      const SKETCH_LOGICAL_SIZE = 360;
+      const DETAIL_BARREL_R = 70;
+      const DETAIL_PIPE_OUTER_R = 136;
+
+      function drawDetailGuideLayer(ctx, W, H) {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.save();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.arc(W / 2, H / 2, DETAIL_BARREL_R, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Large, bold, high-contrast black cardinal compass labels with crisp white halo
+        ctx.font = '900 21px Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 5;
+        ctx.fillStyle = '#0f172a';
+        const compassPts = [
+          ['N', W / 2, 16],
+          ['S', W / 2, H - 16],
+          ['E', W - 16, H / 2],
+          ['W', 16, H / 2]
+        ];
+        compassPts.forEach(function (pt) {
+          ctx.strokeText(pt[0], pt[1], pt[2]);
+          ctx.fillText(pt[0], pt[1], pt[2]);
+        });
+        ctx.restore();
+      }
+
+      function drawAreaGuideLayer(ctx, W, H, showGrid) {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+        if (!showGrid) return;
+        ctx.save();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        const step = 24;
+        for (let x = step; x < W; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+          ctx.stroke();
+        }
+        for (let y = step; y < H; y += step) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       function createDrawingPad(guideCanvasId, inkCanvasId, options) {
         const guideCanvas = document.getElementById(guideCanvasId);
         const inkCanvas = document.getElementById(inkCanvasId);
         const gCtx = guideCanvas.getContext('2d');
         const iCtx = inkCanvas.getContext('2d');
-        const W = inkCanvas.width;
-        const H = inkCanvas.height;
+        const W = SKETCH_LOGICAL_SIZE;
+        const H = SKETCH_LOGICAL_SIZE;
+        const SCALE = (inkCanvas.width / W) || 2;
+
+        gCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+        iCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
 
         let tool = 'pen';
         let color = '#000000';
@@ -3073,52 +3209,16 @@
         let loadSeq = 0;
 
         function drawGuideLayer() {
-          gCtx.clearRect(0, 0, W, H);
-          gCtx.fillStyle = '#ffffff';
-          gCtx.fillRect(0, 0, W, H);
-
+          gCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
           if (options.type === 'detail') {
-            gCtx.save();
-            gCtx.strokeStyle = '#cbd5e1';
-            gCtx.lineWidth = 2;
-            gCtx.setLineDash([6, 4]);
-            gCtx.beginPath();
-            gCtx.arc(W / 2, H / 2, W * 0.24, 0, Math.PI * 2);
-            gCtx.stroke();
-            gCtx.setLineDash([]);
-
-            gCtx.fillStyle = '#94a3b8';
-            gCtx.font = 'bold 12px Arial, sans-serif';
-            gCtx.textAlign = 'center';
-            gCtx.textBaseline = 'middle';
-            gCtx.fillText('N', W / 2, 14);
-            gCtx.fillText('S', W / 2, H - 14);
-            gCtx.fillText('E', W - 14, H / 2);
-            gCtx.fillText('W', 14, H / 2);
-            gCtx.restore();
-          } else if (options.type === 'area' && showGrid) {
-            gCtx.save();
-            gCtx.strokeStyle = '#e2e8f0';
-            gCtx.lineWidth = 1;
-            const step = 24;
-            for (let x = step; x < W; x += step) {
-              gCtx.beginPath();
-              gCtx.moveTo(x, 0);
-              gCtx.lineTo(x, H);
-              gCtx.stroke();
-            }
-            for (let y = step; y < H; y += step) {
-              gCtx.beginPath();
-              gCtx.moveTo(0, y);
-              gCtx.lineTo(W, y);
-              gCtx.stroke();
-            }
-            gCtx.restore();
+            drawDetailGuideLayer(gCtx, W, H);
+          } else {
+            drawAreaGuideLayer(gCtx, W, H, showGrid);
           }
         }
 
         function isInkBlank() {
-          const data = iCtx.getImageData(0, 0, W, H).data;
+          const data = iCtx.getImageData(0, 0, inkCanvas.width, inkCanvas.height).data;
           for (let i = 3; i < data.length; i += 4) {
             if (data[i] !== 0) return false;
           }
@@ -3144,6 +3244,7 @@
 
         function restoreInkURL(dataUrl, callback) {
           const seq = ++loadSeq;
+          iCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
           iCtx.clearRect(0, 0, W, H);
           if (!dataUrl) {
             if (callback) callback();
@@ -3152,6 +3253,7 @@
           const img = new Image();
           img.onload = function () {
             if (seq !== loadSeq) return;
+            iCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
             iCtx.clearRect(0, 0, W, H);
             iCtx.drawImage(img, 0, 0, W, H);
             if (callback) callback();
@@ -3244,19 +3346,113 @@
         inkCanvas.addEventListener('pointerup', endStroke);
         inkCanvas.addEventListener('pointercancel', endStroke);
 
-        function drawPipeLabel(text, x, y) {
+        function boxesOverlap(a, b) {
+          return a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1;
+        }
+
+        function drawPipeLabel(text, x, y, placedBoxes) {
           iCtx.save();
-          iCtx.font = 'bold 12px Arial, sans-serif';
+          const fontSize = text.length > 12 ? 16 : 19;
+          iCtx.font = 'bold ' + fontSize + 'px Arial, sans-serif';
           const tw = iCtx.measureText(text).width;
-          const cx = Math.max(tw / 2 + 6, Math.min(W - tw / 2 - 6, x));
-          const cy = Math.max(14, Math.min(H - 14, y));
-          iCtx.fillStyle = 'rgba(255,255,255,0.92)';
-          iCtx.fillRect(cx - tw / 2 - 3, cy - 8, tw + 6, 16);
-          iCtx.fillStyle = '#000000';
+          const th = fontSize + 4;
+          const padX = 10;
+          const padY = 34; // Always stay clear of top N (y=16) and bottom S (y=344) compass labels
+
+          function clampPos(px, py) {
+            let cx = Math.max(tw / 2 + padX, Math.min(W - tw / 2 - padX, px));
+            let cy = Math.max(padY, Math.min(H - padY, py));
+            // Keep clear of W (x=16, y=180) and E (x=344, y=180) compass labels
+            if (Math.abs(cy - H / 2) < 26) {
+              cx = Math.max(tw / 2 + 34, Math.min(W - tw / 2 - 34, cx));
+            }
+            return { cx: cx, cy: cy };
+          }
+
+          let pos = clampPos(x, y);
+          const makeBox = function (p) {
+            return { x1: p.cx - tw / 2 - 4, y1: p.cy - th / 2 - 2, x2: p.cx + tw / 2 + 4, y2: p.cy + th / 2 + 2 };
+          };
+
+          if (Array.isArray(placedBoxes)) {
+            let box = makeBox(pos);
+            if (placedBoxes.some(function (b) { return boxesOverlap(box, b); })) {
+              const offsets = [
+                [0, -22], [0, 22], [0, -40], [0, 40],
+                [-26, -18], [26, -18], [-26, 18], [26, 18]
+              ];
+              for (let k = 0; k < offsets.length; k++) {
+                const cand = clampPos(x + offsets[k][0], y + offsets[k][1]);
+                const cBox = makeBox(cand);
+                if (!placedBoxes.some(function (b) { return boxesOverlap(cBox, b); })) {
+                  pos = cand;
+                  box = cBox;
+                  break;
+                }
+              }
+            }
+            placedBoxes.push(box);
+          }
+
           iCtx.textAlign = 'center';
           iCtx.textBaseline = 'middle';
-          iCtx.fillText(text, cx, cy);
+          iCtx.lineJoin = 'round';
+          iCtx.miterLimit = 2;
+          // Crisp white halo/knockout so pipe text reads razor-sharp over lines & on paper
+          iCtx.strokeStyle = '#ffffff';
+          iCtx.lineWidth = 6;
+          iCtx.strokeText(text, pos.cx, pos.cy);
+          iCtx.fillStyle = '#000000';
+          iCtx.fillText(text, pos.cx, pos.cy);
           iCtx.restore();
+        }
+
+        function drawFlowArrowHead(tipX, tipY, ux, uy) {
+          const headLen = 21;
+          const headHalfW = 10.5;
+          const tailIndent = 3.5;
+          const px = -uy;
+          const py = ux;
+
+          const lx = tipX - ux * headLen + px * headHalfW;
+          const ly = tipY - uy * headLen + py * headHalfW;
+          const rx = tipX - ux * headLen - px * headHalfW;
+          const ry = tipY - uy * headLen - py * headHalfW;
+          const nx = tipX - ux * (headLen - tailIndent);
+          const ny = tipY - uy * (headLen - tailIndent);
+
+          iCtx.save();
+          iCtx.beginPath();
+          iCtx.moveTo(tipX, tipY);
+          iCtx.lineTo(lx, ly);
+          iCtx.lineTo(nx, ny);
+          iCtx.lineTo(rx, ry);
+          iCtx.closePath();
+          iCtx.lineJoin = 'round';
+          iCtx.strokeStyle = '#ffffff';
+          iCtx.lineWidth = 4.5;
+          iCtx.stroke();
+          iCtx.fillStyle = '#000000';
+          iCtx.fill();
+          iCtx.restore();
+        }
+
+        function pickSmartLabelPos(cx, cy, angle, ox, oy) {
+          const cosA = Math.cos(angle);
+          const sinA = Math.sin(angle);
+          if (Math.abs(sinA) < 0.35) {
+            // Horizontal stub (W or E): place cleanly above the pipe stub, clear of both W/E compass letters and barrel arc
+            const rH = 108;
+            return { x: cx + cosA * rH + (ox || 0), y: cy + sinA * rH + (oy || 0) - 26 };
+          }
+          if (Math.abs(cosA) < 0.35) {
+            // Vertical stub (N or S): place centered along the outer half of the stub, well clear of N/S compass letters
+            const rV = 112;
+            return { x: cx + cosA * rV + (ox || 0), y: cy + sinA * rV + (oy || 0) };
+          }
+          // Diagonal stub (NE, SE, SW, NW): generous inward-safe offset near stub tip
+          const rD = 148;
+          return { x: cx + cosA * rD + (ox || 0), y: cy + sinA * rD + (oy || 0) };
         }
 
         drawGuideLayer();
@@ -3287,6 +3483,7 @@
             if (saveBlocked || staleLocked) return;
             if (!currentInkURL) return;
             pushUndo();
+            iCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
             iCtx.clearRect(0, 0, W, H);
             currentInkURL = '';
             emitInkChange();
@@ -3301,19 +3498,29 @@
             drawGuideLayer();
             restoreInkURL(currentInkURL);
           },
-          autoDrawPipes: function (pipes) {
+          autoDrawPipes: function (pipes, structureType) {
             if (saveBlocked || staleLocked) return;
             pushUndo();
+            iCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
             iCtx.clearRect(0, 0, W, H);
 
             const cx = W / 2;
             const cy = H / 2;
-            const rInner = W * 0.24;
-            const rOuter = W * 0.42;
+            const rInner = DETAIL_BARREL_R;
+            const rOuter = DETAIL_PIPE_OUTER_R;
+            const allowFlowArrows = shouldDrawFlowArrow(structureType);
+
+            // Seed placedBoxes with N/S/E/W compass letter zones so labels never overlap compass markers
+            const placedBoxes = [
+              { x1: cx - 18, y1: 0, x2: cx + 18, y2: 32 },
+              { x1: cx - 18, y1: H - 32, x2: cx + 18, y2: H },
+              { x1: W - 32, y1: cy - 18, x2: W, y2: cy + 18 },
+              { x1: 0, y1: cy - 18, x2: 32, y2: cy + 18 }
+            ];
 
             iCtx.save();
             iCtx.strokeStyle = '#000000';
-            iCtx.lineWidth = 3;
+            iCtx.lineWidth = 3.2;
             iCtx.beginPath();
             iCtx.arc(cx, cy, rInner, 0, Math.PI * 2);
             iCtx.stroke();
@@ -3334,6 +3541,8 @@
                     through.push({
                       pipe: p,
                       dir: d,
+                      fromDir: parts[0],
+                      toDir: parts[1],
                       axisKey: sortedKey,
                       angleA: DIR_ANGLES[parts[0]],
                       angleB: DIR_ANGLES[parts[1]]
@@ -3345,7 +3554,10 @@
               }
             });
 
-            // 1. Draw run-through pipes: straight across for opposite directions (N/S, E/W)
+            const pendingLabels = [];
+            const pendingArrows = [];
+
+            // 1. Draw run-through pipes: straight across for opposite directions (W/E, E/W, N/S, S/N)
             //    and smooth curved channel through center for bent run-throughs (N/E, NW/S)
             const throughGroups = Object.create(null);
             through.forEach(function (item) {
@@ -3364,26 +3576,40 @@
                 const ay = cy + Math.sin(item.angleA) * rOuter;
                 const bx = cx + Math.cos(item.angleB) * rOuter;
                 const by = cy + Math.sin(item.angleB) * rOuter;
-                const offset = (idx - (arr.length - 1) / 2) * 14;
+                const offset = (idx - (arr.length - 1) / 2) * 16;
 
                 iCtx.strokeStyle = '#000000';
-                iCtx.lineWidth = 4;
+                iCtx.lineWidth = 4.5;
+                iCtx.lineCap = 'round';
 
-                let lx, ly;
+                let lPos;
                 if (isStraight) {
                   const dx = bx - ax;
                   const dy = by - ay;
                   const len = Math.hypot(dx, dy) || 1;
-                  const ox = (-dy / len) * offset;
-                  const oy = (dx / len) * offset;
+                  const ux = dx / len;
+                  const uy = dy / len;
+                  const ox = -uy * offset;
+                  const oy = ux * offset;
 
                   iCtx.beginPath();
                   iCtx.moveTo(ax + ox, ay + oy);
                   iCtx.lineTo(bx + ox, by + oy);
                   iCtx.stroke();
 
-                  lx = cx + Math.cos(item.angleA) * (rOuter + 16) + ox;
-                  ly = cy + Math.sin(item.angleA) * (rOuter + 16) + oy;
+                  // Directional flow arrow from 'dir' (angleA) toward 'thru' (angleB),
+                  // positioned in the downstream half of the barrel so crossing pipes never stack arrows
+                  if (allowFlowArrows) {
+                    const tipDist = rInner * 0.72;
+                    pendingArrows.push({
+                      tipX: cx + ox + ux * tipDist,
+                      tipY: cy + oy + uy * tipDist,
+                      ux: ux,
+                      uy: uy
+                    });
+                  }
+
+                  lPos = pickSmartLabelPos(cx, cy, item.angleA, ox, oy);
                 } else {
                   const fanA = item.angleA + offset * 0.015;
                   const fanB = item.angleB - offset * 0.015;
@@ -3403,18 +3629,33 @@
                   iCtx.lineTo(obx, oby);
                   iCtx.stroke();
 
-                  lx = cx + Math.cos(fanA) * (rOuter + 16);
-                  ly = cy + Math.sin(fanA) * (rOuter + 16);
+                  if (allowFlowArrows) {
+                    const t = 0.78;
+                    const mt = 1 - t;
+                    const px = mt * mt * iax + 2 * mt * t * cx + t * t * ibx;
+                    const py = mt * mt * iay + 2 * mt * t * cy + t * t * iby;
+                    const tx = 2 * mt * (cx - iax) + 2 * t * (ibx - cx);
+                    const ty = 2 * mt * (cy - iay) + 2 * t * (iby - cy);
+                    const tLen = Math.hypot(tx, ty) || 1;
+                    pendingArrows.push({
+                      tipX: px,
+                      tipY: py,
+                      ux: tx / tLen,
+                      uy: ty / tLen
+                    });
+                  }
+
+                  lPos = pickSmartLabelPos(cx, cy, fanA, 0, 0);
                 }
 
                 const sz = displaySize(item.pipe);
                 const mat = displayMaterial(item.pipe);
                 const label = [sz, mat].filter(Boolean).join(' ') || item.dir;
-                drawPipeLabel(label, lx, ly);
+                pendingLabels.push({ text: label, x: lPos.x, y: lPos.y });
               });
             });
 
-            // 2. Draw single radial pipes, fanning out duplicate same-direction pipes by +/- 14 deg
+            // 2. Draw single radial pipes (NO directional flow arrow guessed), fanning duplicates by +/- 14 deg
             const singleGroups = Object.create(null);
             singles.forEach(function (item) {
               if (!singleGroups[item.dir]) singleGroups[item.dir] = [];
@@ -3432,7 +3673,8 @@
                 const y2 = cy + Math.sin(angle) * rOuter;
 
                 iCtx.strokeStyle = '#000000';
-                iCtx.lineWidth = 4;
+                iCtx.lineWidth = 4.5;
+                iCtx.lineCap = 'round';
                 iCtx.beginPath();
                 iCtx.moveTo(x1, y1);
                 iCtx.lineTo(x2, y2);
@@ -3441,10 +3683,17 @@
                 const sz = displaySize(item.pipe);
                 const mat = displayMaterial(item.pipe);
                 const label = [sz, mat].filter(Boolean).join(' ') || item.dir;
-                const lx = cx + Math.cos(angle) * (rOuter + 16);
-                const ly = cy + Math.sin(angle) * (rOuter + 16);
-                drawPipeLabel(label, lx, ly);
+                const lPos = pickSmartLabelPos(cx, cy, angle, 0, 0);
+                pendingLabels.push({ text: label, x: lPos.x, y: lPos.y });
               });
+            });
+
+            // Draw arrows on top of pipe channels, then draw big white-haloed pipe labels on top of everything
+            pendingArrows.forEach(function (a) {
+              drawFlowArrowHead(a.tipX, a.tipY, a.ux, a.uy);
+            });
+            pendingLabels.forEach(function (lb) {
+              drawPipeLabel(lb.text, lb.x, lb.y, placedBoxes);
             });
 
             iCtx.restore();
@@ -3461,6 +3710,7 @@
           stampNorthArrow: function () {
             if (saveBlocked || staleLocked) return;
             pushUndo();
+            iCtx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
             const nx = W - 36;
             const ny = 42;
             iCtx.save();
@@ -3560,11 +3810,11 @@
 
           tr.innerHTML =
             '<td class="pipe-row-num"><span>' + (i + 1) + '</span>' + delHtml + '</td>' +
-            '<td data-label="Direction (Single or Thru)"><div class="pipe-cell-stack">' +
+            '<td data-label="Dir / Thru (Flow: From / To)"><div class="pipe-cell-stack">' +
               '<div class="pipe-dir-pair">' +
-                '<select id="pipe-dir-' + i + '" class="select" data-row="' + i + '" data-field="dir" aria-label="Pipe direction">' + dirOpts + '</select>' +
+                '<select id="pipe-dir-' + i + '" class="select" data-row="' + i + '" data-field="dir" title="Upstream / inflow direction (From)" aria-label="Pipe direction From">' + dirOpts + '</select>' +
                 '<span id="pipe-dir-sep-' + i + '" class="pipe-dir-sep' + dirToHidden + '">/</span>' +
-                '<select id="pipe-dir-to-' + i + '" class="select' + dirToHidden + '" data-row="' + i + '" data-field="dirTo" title="Optional run-through exit direction (e.g., N/S or N/E)" aria-label="Run-through direction"' + dirToDisabled + '>' + dirToOpts + '</select>' +
+                '<select id="pipe-dir-to-' + i + '" class="select' + dirToHidden + '" data-row="' + i + '" data-field="dirTo" title="Optional downstream / outflow run-through direction (To), e.g. W/E flows West to East" aria-label="Run-through direction To"' + dirToDisabled + '>' + dirToOpts + '</select>' +
               '</div>' +
               '<input id="pipe-dir-other-' + i + '" type="text" class="input' + (p.dir === 'Other' ? '' : ' hidden') + '" placeholder="e.g., NNE" value="' + escapeHtml(p.dirOther) + '" data-row="' + i + '" data-field="dirOther" autocomplete="off" enterkeyhint="next" />' +
             '</div></td>' +
@@ -3691,7 +3941,7 @@
           '<div class="struct-item-meta">' +
             '<span>' + pipeCount + ' pipe' + (pipeCount === 1 ? '' : 's') +
               (photoCount ? ' &middot; ' + photoCount + ' photo' + (photoCount === 1 ? '' : 's') : '') +
-              (st.rim ? ' &middot; Rim ' + escapeHtml(st.rim) : '') + '</span>' +
+              (st.rim ? ' &middot; Rim ' + escapeHtml(formatTwoDecimals(st.rim)) : '') + '</span>' +
             flagHtml +
           '</div>'
         );
@@ -3998,58 +4248,29 @@
           const img = new Image();
           img.onload = function () {
             try {
-              const size = 280;
+              // Crisp 720x720 (2x backing scale) composite so lines, bold labels & hand sketches print razor-sharp
+              const size = 720;
+              const scale = size / SKETCH_LOGICAL_SIZE;
               const c = document.createElement('canvas');
               c.width = size;
               c.height = size;
               const ctx = c.getContext('2d');
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(0, 0, size, size);
+              ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
               if (type === 'detail') {
-                ctx.save();
-                ctx.strokeStyle = '#cbd5e1';
-                ctx.lineWidth = 1.6;
-                ctx.setLineDash([5, 3]);
-                ctx.beginPath();
-                ctx.arc(size / 2, size / 2, size * 0.24, 0, Math.PI * 2);
-                ctx.stroke();
-                ctx.setLineDash([]);
-                ctx.fillStyle = '#64748b';
-                ctx.font = 'bold 10px Arial, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('N', size / 2, 11);
-                ctx.fillText('S', size / 2, size - 11);
-                ctx.fillText('E', size - 11, size / 2);
-                ctx.fillText('W', 11, size / 2);
-                ctx.restore();
+                drawDetailGuideLayer(ctx, SKETCH_LOGICAL_SIZE, SKETCH_LOGICAL_SIZE);
               } else {
-                ctx.save();
-                ctx.strokeStyle = '#e2e8f0';
-                ctx.lineWidth = 0.8;
-                const step = 20;
-                for (let x = step; x < size; x += step) {
-                  ctx.beginPath();
-                  ctx.moveTo(x, 0);
-                  ctx.lineTo(x, size);
-                  ctx.stroke();
-                }
-                for (let y = step; y < size; y += step) {
-                  ctx.beginPath();
-                  ctx.moveTo(0, y);
-                  ctx.lineTo(size, y);
-                  ctx.stroke();
-                }
-                ctx.restore();
+                drawAreaGuideLayer(ctx, SKETCH_LOGICAL_SIZE, SKETCH_LOGICAL_SIZE, true);
               }
 
-              ctx.drawImage(img, 0, 0, size, size);
-              const jpegUrl = c.toDataURL('image/jpeg', 0.84);
+              ctx.drawImage(img, 0, 0, SKETCH_LOGICAL_SIZE, SKETCH_LOGICAL_SIZE);
+              const jpegUrl = c.toDataURL('image/jpeg', 0.9);
               const b64 = jpegUrl.split(',')[1];
               const bin = atob(b64);
               const bytes = new Uint8Array(bin.length);
               for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+              c.width = 0;
+              c.height = 0;
               resolve({ bytes: bytes, width: size, height: size });
             } catch (err) {
               resolve(null);
@@ -4097,6 +4318,23 @@
 
         function line(x1, y1, x2, y2) {
           curOps.push(n(x1) + ' ' + Y(y1) + ' m ' + n(x2) + ' ' + Y(y2) + ' l S');
+        }
+
+        function checkmark(x, y, box) {
+          // Crisp, bold, high-contrast vector checkmark inside [x, y - box + 1, box, box]
+          const topY = y - box + 1;
+          const x1 = x + box * 0.17;
+          const y1 = topY + box * 0.54;
+          const x2 = x + box * 0.42;
+          const y2 = topY + box * 0.80;
+          const x3 = x + box * 0.86;
+          const y3 = topY + box * 0.20;
+          curOps.push(
+            '1 J 1 j 1.65 w ' +
+            n(x1) + ' ' + Y(y1) + ' m ' +
+            n(x2) + ' ' + Y(y2) + ' l ' +
+            n(x3) + ' ' + Y(y3) + ' l S 0 J 0 j'
+          );
         }
 
         function rect(x, y, w, h, style) {
@@ -4236,6 +4474,7 @@
           setFillRGB: setFillRGB,
           setLineWidth: setLineWidth,
           line: line,
+          checkmark: checkmark,
           rect: rect,
           text: text,
           drawJPEG: drawJPEG,
@@ -4248,26 +4487,27 @@
         const structs = job.structures || [];
         const mainPages = Math.max(1, Math.ceil(structs.length / 4));
         const projLabel = job.jobNumber + (job.projectName ? ' - ' + job.projectName : '');
+        const displayDate = formatDateMMDDYYYY(job.date || '');
 
         const margin = 18; // 0.25 in
         const contentW = pdf.PAGE_W - margin * 2; // 576 pt
-        const headerH = 38;
+        const headerH = 34;
         const gap = 8;
-        const qW = (contentW - gap) / 2; // 284 pt
-        const qH = (pdf.PAGE_H - margin * 2 - headerH - gap) / 2; // 355 pt
+        const qW = (contentW - gap) / 2; // 284 pt (142 pt per half-card)
+        const qH = (pdf.PAGE_H - margin * 2 - headerH - gap) / 2; // 357 pt
 
-        // Pre-compute notes overflow and extra pipes (rows 7+) so we know exact total page count upfront
-        const noteMaxWidthMain = qW - 10;
-        const noteMaxLinesMain = 4;
+        // Compact 1-2 line Notes strip (~25.2 pt) on each 4-up card frees maximum height for large 1:1 sketches (136x136 pt)
+        const noteMaxWidthMain = qW - 32; // Line 1 begins right beside inline "Notes:" label
+        const noteMaxLinesMain = 2;
         const suppItems = [];
 
         const mainNoteSlices = structs.map(function (st, idx) {
-          const allLines = wrapLines(st.notes || '', noteMaxWidthMain, 6.8, false);
+          const allLines = wrapLines(st.notes || '', noteMaxWidthMain, 6.7, false);
           let mainLines = allLines;
           let overflowLines = [];
           if (allLines.length > noteMaxLinesMain) {
             mainLines = allLines.slice(0, noteMaxLinesMain - 1);
-            mainLines.push('(continued on Supplemental Sheet)');
+            mainLines.push('(cont. on Supp. Sheet)');
             overflowLines = allLines.slice(noteMaxLinesMain - 1);
           }
 
@@ -4369,18 +4609,16 @@
         const totalPages = mainPages + suppPages.length;
 
         function drawCheckbox(x, y, checked, label) {
-          const box = 7.5;
+          const box = 7.6;
           pdf.setStrokeRGB(0, 0, 0);
-          pdf.setLineWidth(0.7);
+          pdf.setLineWidth(0.85);
           pdf.rect(x, y - box + 1, box, box, 'S');
           if (checked) {
-            pdf.setLineWidth(1.0);
-            pdf.line(x + 1.3, y - box + 2.3, x + box - 1.3, y - 0.3);
-            pdf.line(x + box - 1.3, y - box + 2.3, x + 1.3, y - 0.3);
+            pdf.checkmark(x, y, box);
             pdf.setLineWidth(0.7);
           }
           pdf.setFillRGB(0, 0, 0);
-          pdf.text(label, x + box + 2.5, y, 6.8, false, 'left');
+          pdf.text(label, x + box + 2.6, y, 6.8, false, 'left');
         }
 
         // --- RENDER MAIN 4-UP PAGES ---
@@ -4399,7 +4637,7 @@
 
           // Top Sheet Header Divider
           pdf.setLineWidth(1.1);
-          pdf.line(margin, margin + headerH - 3, pdf.PAGE_W - margin, margin + headerH - 3);
+          pdf.line(margin, margin + headerH - 2, pdf.PAGE_W - margin, margin + headerH - 2);
 
           // Structure Type Legend Boxes (Left)
           const legends = [
@@ -4412,31 +4650,31 @@
             pdf.setFillRGB(0.97, 0.98, 0.99);
             pdf.setStrokeRGB(0, 0, 0);
             pdf.setLineWidth(0.7);
-            pdf.rect(lx, margin + 2, lg.w, 27, 'FD');
+            pdf.rect(lx, margin + 1.5, lg.w, 26, 'FD');
             pdf.setFillRGB(0, 0, 0);
-            pdf.text(lg.title, lx + lg.w / 2, margin + 12.5, 7.6, true, 'center');
-            pdf.text(lg.sub, lx + lg.w / 2, margin + 23.5, 6.2, false, 'center');
+            pdf.text(lg.title, lx + lg.w / 2, margin + 11.5, 7.6, true, 'center');
+            pdf.text(lg.sub, lx + lg.w / 2, margin + 22.0, 6.2, false, 'center');
             lx += lg.w + 5;
           });
 
           // Project / Date / Crew / Page Metadata (Right)
           const mx = margin + 262;
           pdf.setLineWidth(0.65);
-          pdf.text('Project:', mx, margin + 12, 7.5, true, 'left');
-          pdf.text(fitText(projLabel, 170, 7.5, false), mx + 34, margin + 12, 7.5, false, 'left');
-          pdf.line(mx + 32, margin + 14.5, mx + 208, margin + 14.5);
+          pdf.text('Project:', mx, margin + 11, 7.5, true, 'left');
+          pdf.text(fitText(projLabel, 170, 7.5, false), mx + 34, margin + 11, 7.5, false, 'left');
+          pdf.line(mx + 32, margin + 13.5, mx + 208, margin + 13.5);
 
-          pdf.text('Date:', mx + 214, margin + 12, 7.5, true, 'left');
-          pdf.text(fitText(job.date || '', 72, 7.5, false), mx + 238, margin + 12, 7.5, false, 'left');
-          pdf.line(mx + 236, margin + 14.5, pdf.PAGE_W - margin, margin + 14.5);
+          pdf.text('Date:', mx + 214, margin + 11, 7.5, true, 'left');
+          pdf.text(fitText(displayDate, 72, 7.5, false), mx + 238, margin + 11, 7.5, false, 'left');
+          pdf.line(mx + 236, margin + 13.5, pdf.PAGE_W - margin, margin + 13.5);
 
-          pdf.text('Crew:', mx, margin + 26.5, 7.5, true, 'left');
-          pdf.text(fitText(job.crew || '', 170, 7.5, false), mx + 34, margin + 26.5, 7.5, false, 'left');
-          pdf.line(mx + 32, margin + 29, mx + 208, margin + 29);
+          pdf.text('Crew:', mx, margin + 24.5, 7.5, true, 'left');
+          pdf.text(fitText(job.crew || '', 170, 7.5, false), mx + 34, margin + 24.5, 7.5, false, 'left');
+          pdf.line(mx + 32, margin + 27, mx + 208, margin + 27);
 
-          pdf.text('Page:', mx + 214, margin + 26.5, 7.5, true, 'left');
-          pdf.text((p + 1) + ' of ' + totalPages, mx + 238, margin + 26.5, 7.5, false, 'left');
-          pdf.line(mx + 236, margin + 29, pdf.PAGE_W - margin, margin + 29);
+          pdf.text('Page:', mx + 214, margin + 24.5, 7.5, true, 'left');
+          pdf.text((p + 1) + ' of ' + totalPages, mx + 238, margin + 24.5, 7.5, false, 'left');
+          pdf.line(mx + 236, margin + 27, pdf.PAGE_W - margin, margin + 27);
 
           // 4 Quadrants
           for (let q = 0; q < 4; q++) {
@@ -4454,37 +4692,37 @@
             pdf.setLineWidth(1.1);
             pdf.rect(qx, qy, qW, qH, 'S');
 
-            // Black Banner
-            const bannerH = 13;
+            // Black Banner (12.5 pt)
+            const bannerH = 12.5;
             pdf.setFillRGB(0, 0, 0);
             pdf.rect(qx, qy, qW, bannerH, 'F');
             pdf.setFillRGB(1, 1, 1);
-            pdf.text('UTILITY STRUCTURE INFORMATION', qx + qW / 2, qy + 9.2, 7.5, true, 'center');
+            pdf.text('UTILITY STRUCTURE INFORMATION', qx + qW / 2, qy + 8.8, 7.4, true, 'center');
             pdf.setFillRGB(0, 0, 0);
 
             let cy = qy + bannerH;
 
-            // Row: Structure ID | Structure Type
-            const idH = 13.5;
+            // Row: Structure ID | Structure Type (13.0 pt)
+            const idH = 13.0;
             pdf.setLineWidth(0.7);
             pdf.line(qx, cy + idH, qx + qW, cy + idH);
             pdf.line(qx + qW / 2, cy, qx + qW / 2, cy + idH);
-            pdf.text('Structure ID:', qx + 3, cy + 9.5, 6.9, true, 'left');
-            if (!isBlank) pdf.text(fitText(s.structureId || '', qW / 2 - 53, 6.9, false), qx + 50, cy + 9.5, 6.9, false, 'left');
-            pdf.text('Structure Type:', qx + qW / 2 + 3, cy + 9.5, 6.9, true, 'left');
-            if (!isBlank) pdf.text(fitText(displayStructType(s), qW / 2 - 61, 6.9, false), qx + qW / 2 + 58, cy + 9.5, 6.9, false, 'left');
+            pdf.text('Structure ID:', qx + 3, cy + 9.2, 6.9, true, 'left');
+            if (!isBlank) pdf.text(fitText(s.structureId || '', qW / 2 - 53, 6.9, false), qx + 50, cy + 9.2, 6.9, false, 'left');
+            pdf.text('Structure Type:', qx + qW / 2 + 3, cy + 9.2, 6.9, true, 'left');
+            if (!isBlank) pdf.text(fitText(displayStructType(s), qW / 2 - 61, 6.9, false), qx + qW / 2 + 58, cy + 9.2, 6.9, false, 'left');
             cy += idH;
 
-            // Row: Location
-            const locH = 13.5;
+            // Row: Location (13.0 pt)
+            const locH = 13.0;
             pdf.line(qx, cy + locH, qx + qW, cy + locH);
-            pdf.text('Location:', qx + 3, cy + 9.5, 6.9, true, 'left');
-            if (!isBlank) pdf.text(fitText(s.location || '', qW - 44, 6.9, false), qx + 40, cy + 9.5, 6.9, false, 'left');
+            pdf.text('Location:', qx + 3, cy + 9.2, 6.9, true, 'left');
+            if (!isBlank) pdf.text(fitText(s.location || '', qW - 44, 6.9, false), qx + 40, cy + 9.2, 6.9, false, 'left');
             cy += locH;
 
-            // Row: Structure Detail & Area Sketch
-            const skH = 104;
-            const skHdrH = 10;
+            // Row: Enlarged 1:1 Structure Detail & Area Sketch (149.0 pt total -> 136x136 pt true squares!)
+            const skH = 149.0;
+            const skHdrH = 9.5;
             pdf.setFillRGB(0.95, 0.96, 0.98);
             pdf.rect(qx, cy, qW, skHdrH, 'F');
             pdf.line(qx, cy + skHdrH, qx + qW, cy + skHdrH);
@@ -4492,40 +4730,43 @@
             pdf.line(qx + qW / 2, cy, qx + qW / 2, cy + skH);
 
             pdf.setFillRGB(0, 0, 0);
-            pdf.text('Structure Detail', qx + qW / 4, cy + 7.4, 6.6, true, 'center');
-            pdf.text('Area Sketch (Not to Scale)', qx + (3 * qW) / 4, cy + 7.4, 6.6, true, 'center');
+            pdf.text('Structure Detail', qx + qW / 4, cy + 7.1, 6.6, true, 'center');
+            pdf.text('Area Sketch (Not to Scale)', qx + (3 * qW) / 4, cy + 7.1, 6.6, true, 'center');
 
-            const imgDim = skH - skHdrH - 4;
+            const imgDim = Math.min(qW / 2 - 6, skH - skHdrH - 3.5); // 136.0 pt true 1:1 square
+            const imgTopY = cy + skHdrH + (skH - skHdrH - imgDim) / 2;
             if (!isBlank && s.detailImg) {
               const detJpeg = await compositeSketchToJPEG(s.detailImg, 'detail');
-              if (detJpeg) pdf.drawJPEG(detJpeg, qx + (qW / 2 - imgDim) / 2, cy + skHdrH + 2, imgDim, imgDim);
+              if (detJpeg) pdf.drawJPEG(detJpeg, qx + (qW / 2 - imgDim) / 2, imgTopY, imgDim, imgDim);
             }
             if (!isBlank && s.areaImg) {
               const areaJpeg = await compositeSketchToJPEG(s.areaImg, 'area');
-              if (areaJpeg) pdf.drawJPEG(areaJpeg, qx + qW / 2 + (qW / 2 - imgDim) / 2, cy + skHdrH + 2, imgDim, imgDim);
+              if (areaJpeg) pdf.drawJPEG(areaJpeg, qx + qW / 2 + (qW / 2 - imgDim) / 2, imgTopY, imgDim, imgDim);
             }
             cy += skH;
 
-            // Row: WSE & SUMP (ft)
-            const wseH = 13;
+            // Row: WSE & SUMP (ft) (12.5 pt)
+            const wseH = 12.5;
             pdf.setFillRGB(0.97, 0.98, 0.99);
             pdf.rect(qx, cy, qW, wseH, 'F');
             pdf.line(qx, cy + wseH, qx + qW, cy + wseH);
             pdf.line(qx + qW / 2, cy, qx + qW / 2, cy + wseH);
             pdf.setFillRGB(0, 0, 0);
 
+            const wseFmt = formatTwoDecimals(s.wse);
+            const sumpFmt = formatTwoDecimals(s.sump);
             const wseEv = calcElev(s.rim, s.wse);
             const sumpEv = calcElev(s.rim, s.sump);
-            const wseVal = s.wse ? s.wse + (wseEv ? ' (' + wseEv + ')' : '') : '';
-            const sumpVal = s.sump ? s.sump + (sumpEv ? ' (' + sumpEv + ')' : '') : '';
+            const wseVal = wseFmt ? wseFmt + (wseEv ? ' (' + wseEv + ')' : '') : '';
+            const sumpVal = sumpFmt ? sumpFmt + (sumpEv ? ' (' + sumpEv + ')' : '') : '';
 
-            pdf.text('WSE (ft):', qx + 3, cy + 9.2, 6.8, true, 'left');
-            if (!isBlank) pdf.text(fitText(wseVal, qW / 2 - 40, 6.8, false), qx + qW / 2 - 3, cy + 9.2, 6.8, false, 'right');
-            pdf.text('SUMP (ft):', qx + qW / 2 + 3, cy + 9.2, 6.8, true, 'left');
-            if (!isBlank) pdf.text(fitText(sumpVal, qW / 2 - 44, 6.8, false), qx + qW - 3, cy + 9.2, 6.8, false, 'right');
+            pdf.text('WSE (ft):', qx + 3, cy + 8.9, 6.8, true, 'left');
+            if (!isBlank) pdf.text(fitText(wseVal, qW / 2 - 40, 6.8, false), qx + qW / 2 - 3, cy + 8.9, 6.8, false, 'right');
+            pdf.text('SUMP (ft):', qx + qW / 2 + 3, cy + 8.9, 6.8, true, 'left');
+            if (!isBlank) pdf.text(fitText(sumpVal, qW / 2 - 44, 6.8, false), qx + qW - 3, cy + 8.9, 6.8, false, 'right');
             cy += wseH;
 
-            // Pipe Table (Header + 6 Rows)
+            // Pipe Table (Header 11.0 pt + 6 Rows * 11.8 pt = 81.8 pt)
             const cols = [
               { lbl: 'Dir', w: qW * 0.15 },
               { lbl: isTop ? 'Top Pipe (ft)' : 'Invert (ft)', w: qW * 0.21 },
@@ -4533,8 +4774,8 @@
               { lbl: 'Type', w: qW * 0.21 },
               { lbl: isTop ? 'Top Elev (ft)' : 'Elev (ft)', w: qW * 0.26 }
             ];
-            const thH = 11.5;
-            const trH = 12.2;
+            const thH = 11.0;
+            const trH = 11.8;
             pdf.setFillRGB(0.89, 0.91, 0.94);
             pdf.rect(qx, cy, qW, thH, 'F');
             pdf.line(qx, cy + thH, qx + qW, cy + thH);
@@ -4542,7 +4783,7 @@
 
             let tx = qx;
             cols.forEach(function (c, ci) {
-              pdf.text(c.lbl, tx + c.w / 2, cy + 8.3, 6.5, true, 'center');
+              pdf.text(c.lbl, tx + c.w / 2, cy + 8.0, 6.5, true, 'center');
               if (ci > 0) pdf.line(tx, cy, tx, cy + thH + trH * 6);
               tx += c.w;
             });
@@ -4551,69 +4792,73 @@
             for (let r = 0; r < 6; r++) {
               const pipe = (!isBlank && s.pipes && s.pipes[r]) ? s.pipes[r] : createEmptyPipe();
               const ev = isBlank ? '' : calcElev(s.rim, pipe.invert);
+              const invFmt = isBlank ? '' : formatTwoDecimals(pipe.invert);
               const vals = isBlank
                 ? ['', '', '', '', '']
-                : [displayDir(pipe), pipe.invert || '', displaySize(pipe), displayMaterial(pipe), ev];
+                : [displayDir(pipe), invFmt, displaySize(pipe), displayMaterial(pipe), ev];
               let rx = qx;
               vals.forEach(function (val, vi) {
-                pdf.text(fitText(val, cols[vi].w - 4, 6.8, false), rx + cols[vi].w / 2, cy + 8.8, 6.8, false, 'center');
+                pdf.text(fitText(val, cols[vi].w - 4, 6.8, false), rx + cols[vi].w / 2, cy + 8.5, 6.8, false, 'center');
                 rx += cols[vi].w;
               });
               cy += trH;
               pdf.line(qx, cy, qx + qW, cy);
             }
 
-            // Specs Grid (4 Rows)
-            const spH = 13.5;
+            // Specs Grid (4 Rows * 12.5 pt = 50.0 pt)
+            const spH = 12.5;
             const splitX = qx + qW * 0.44;
             pdf.line(splitX, cy, splitX, cy + spH * 4);
 
             // Row 1: Rim | Closed Lid, Open Lid
-            pdf.text('Rim (ft):', qx + 3, cy + 9.5, 6.8, true, 'left');
-            if (!isBlank) pdf.text(fitText(s.rim || '', qW * 0.44 - 36, 6.8, false), qx + 35, cy + 9.5, 6.8, false, 'left');
-            drawCheckbox(splitX + 4, cy + 9.5, !isBlank && s.closedLid, 'Closed Lid');
-            drawCheckbox(splitX + 76, cy + 9.5, !isBlank && s.openLid, 'Open Lid');
+            pdf.text('Rim (ft):', qx + 3, cy + 8.9, 6.8, true, 'left');
+            if (!isBlank) pdf.text(fitText(formatTwoDecimals(s.rim), qW * 0.44 - 36, 6.8, false), qx + 35, cy + 8.9, 6.8, false, 'left');
+            drawCheckbox(splitX + 4, cy + 8.9, !isBlank && s.closedLid, 'Closed Lid');
+            drawCheckbox(splitX + 76, cy + 8.9, !isBlank && s.openLid, 'Open Lid');
             cy += spH;
             pdf.setStrokeRGB(0.75, 0.78, 0.82);
             pdf.line(qx, cy, qx + qW, cy);
             pdf.setStrokeRGB(0, 0, 0);
 
             // Row 2: Adj. Rings | Curb Lid, Bee Hive
-            pdf.text('Adj. Rings:', qx + 3, cy + 9.5, 6.8, true, 'left');
-            if (!isBlank) pdf.text(fitText(displayAdjRings(s), qW * 0.44 - 46, 6.8, false), qx + 44, cy + 9.5, 6.8, false, 'left');
-            drawCheckbox(splitX + 4, cy + 9.5, !isBlank && s.curbLid, 'Curb Lid');
-            drawCheckbox(splitX + 76, cy + 9.5, !isBlank && s.beeHive, 'Bee Hive');
+            pdf.text('Adj. Rings:', qx + 3, cy + 8.9, 6.8, true, 'left');
+            if (!isBlank) pdf.text(fitText(displayAdjRings(s), qW * 0.44 - 46, 6.8, false), qx + 44, cy + 8.9, 6.8, false, 'left');
+            drawCheckbox(splitX + 4, cy + 8.9, !isBlank && s.curbLid, 'Curb Lid');
+            drawCheckbox(splitX + 76, cy + 8.9, !isBlank && s.beeHive, 'Bee Hive');
             cy += spH;
             pdf.setStrokeRGB(0.75, 0.78, 0.82);
             pdf.line(qx, cy, qx + qW, cy);
             pdf.setStrokeRGB(0, 0, 0);
 
             // Row 3: Barrel Dia. | Top: Cone, Flat
-            pdf.text('Barrel Dia.:', qx + 3, cy + 9.5, 6.8, true, 'left');
-            if (!isBlank) pdf.text(fitText(displayBarrelDia(s), qW * 0.44 - 48, 6.8, false), qx + 46, cy + 9.5, 6.8, false, 'left');
-            pdf.text('Top:', splitX + 4, cy + 9.5, 6.8, true, 'left');
-            drawCheckbox(splitX + 25, cy + 9.5, !isBlank && s.cone, 'Cone');
-            drawCheckbox(splitX + 76, cy + 9.5, !isBlank && s.flat, 'Flat');
+            pdf.text('Barrel Dia.:', qx + 3, cy + 8.9, 6.8, true, 'left');
+            if (!isBlank) pdf.text(fitText(displayBarrelDia(s), qW * 0.44 - 48, 6.8, false), qx + 46, cy + 8.9, 6.8, false, 'left');
+            pdf.text('Top:', splitX + 4, cy + 8.9, 6.8, true, 'left');
+            drawCheckbox(splitX + 25, cy + 8.9, !isBlank && s.cone, 'Cone');
+            drawCheckbox(splitX + 76, cy + 8.9, !isBlank && s.flat, 'Flat');
             cy += spH;
             pdf.setStrokeRGB(0.75, 0.78, 0.82);
             pdf.line(qx, cy, qx + qW, cy);
             pdf.setStrokeRGB(0, 0, 0);
 
             // Row 4: Age: Conc. Brick | Flowline
-            pdf.text('Age:', qx + 3, cy + 9.5, 6.8, true, 'left');
-            drawCheckbox(qx + 23, cy + 9.5, !isBlank && s.conc, 'Conc.');
-            drawCheckbox(qx + 68, cy + 9.5, !isBlank && s.brick, 'Brick');
-            drawCheckbox(splitX + 4, cy + 9.5, !isBlank && s.flowline, 'Flowline');
+            pdf.text('Age:', qx + 3, cy + 8.9, 6.8, true, 'left');
+            drawCheckbox(qx + 23, cy + 8.9, !isBlank && s.conc, 'Conc.');
+            drawCheckbox(qx + 68, cy + 8.9, !isBlank && s.brick, 'Brick');
+            drawCheckbox(splitX + 4, cy + 8.9, !isBlank && s.flowline, 'Flowline');
             cy += spH;
             pdf.line(qx, cy, qx + qW, cy);
 
-            // Notes Area (up to 4 lines; overflow seamlessly continues onto Supplemental Sheet)
-            pdf.text('Notes:', qx + 3, cy + 8.5, 6.8, true, 'left');
+            // Compact 1-2 line Notes Strip (25.2 pt tall; long notes seamlessly spill onto Supplemental Sheet)
+            pdf.text('Notes:', qx + 3, cy + 9.6, 6.7, true, 'left');
             if (!isBlank && mainNoteSlices[idx] && mainNoteSlices[idx].length) {
               const lines = mainNoteSlices[idx];
-              lines.forEach(function (ln, li) {
-                pdf.text(ln, qx + 3, cy + 17.2 + li * 8.4, 6.8, false, 'left');
-              });
+              if (lines[0]) {
+                pdf.text(lines[0], qx + 27, cy + 9.6, 6.7, false, 'left');
+              }
+              if (lines[1]) {
+                pdf.text(lines[1], qx + 4, cy + 19.2, 6.7, false, 'left');
+              }
             }
           }
         }
@@ -4639,7 +4884,7 @@
           pdf.setFillRGB(0, 0, 0);
           pdf.text('Project: ' + fitText(projLabel, 260, 8, false), margin, margin + 32, 8, true, 'left');
           pdf.text('Crew: ' + fitText(job.crew || '-', 140, 8, false), margin + 280, margin + 32, 8, false, 'left');
-          pdf.text('Date: ' + (job.date || '-'), pdf.PAGE_W - margin, margin + 32, 8, false, 'right');
+          pdf.text('Date: ' + (displayDate || '-'), pdf.PAGE_W - margin, margin + 32, 8, false, 'right');
           pdf.setLineWidth(1.0);
           pdf.line(margin, margin + 36, pdf.PAGE_W - margin, margin + 36);
 
@@ -4678,7 +4923,7 @@
               const vals = [
                 String(blk.rowNum),
                 displayDir(p),
-                p.invert || '',
+                formatTwoDecimals(p.invert),
                 displaySize(p),
                 displayMaterial(p),
                 calcElev(blk.st.rim, p.invert)
@@ -4716,19 +4961,34 @@
       /* -----------------------------------------------------------------------
          10. PRE-PDF REVIEW & DOWNLOAD FLOW
          ----------------------------------------------------------------------- */
-      function openReviewModal() {
+      function renderReviewModalStats() {
         const job = getActiveJob();
         if (!job) return;
+
+        const blankWrap = document.getElementById('review-blank-wrap');
+        const blankChk = document.getElementById('review-exclude-blank');
+        const blankLbl = document.getElementById('review-blank-label');
+
+        const blankCount = job.structures.filter(isBlankStructure).length;
+        const canExcludeBlank = blankCount > 0 && blankCount < job.structures.length;
+        if (blankWrap) blankWrap.classList.toggle('hidden', !canExcludeBlank);
+        if (blankLbl && canExcludeBlank) {
+          blankLbl.textContent = 'Exclude ' + blankCount + ' blank structure' + (blankCount === 1 ? '' : 's') + ' from PDF (avoids empty extra pages)';
+        }
+        const excludeBlank = canExcludeBlank && !!(blankChk && blankChk.checked);
+        const includedStructs = excludeBlank
+          ? job.structures.filter(function (st) { return !isBlankStructure(st); })
+          : job.structures;
 
         let readyCount = 0;
         let warnCount = 0;
         let remCount = 0;
         let dupCount = 0;
         const issueLines = [];
-        const idCounts = buildIdCounts(job);
+        const idCounts = buildIdCounts({ structures: includedStructs });
 
-        job.structures.forEach(function (st, idx) {
-          const res = checkStructure(st, job, idCounts);
+        includedStructs.forEach(function (st, idx) {
+          const res = checkStructure(st, { structures: includedStructs }, idCounts);
           const idLbl = (st.structureId || '').trim() || ('(No ID) #' + (idx + 1));
           if (res.isDuplicateId) dupCount++;
           if (res.warnings.length) {
@@ -4742,9 +5002,10 @@
           }
         });
 
-        const total = job.structures.length;
+        const total = includedStructs.length;
         const summary = document.getElementById('review-summary-text');
-        summary.textContent = 'Job ' + job.jobNumber + ' has ' + total + ' structure' + (total === 1 ? '' : 's') +
+        summary.textContent = 'Job ' + job.jobNumber + ' will export ' + total + ' structure' + (total === 1 ? '' : 's') +
+          (excludeBlank ? (' (' + blankCount + ' blank excluded)') : '') +
           '. Review completeness below before generating your 4-up PDF.' +
           (dupCount ? ' Note: Duplicate Structure IDs were detected.' : '');
 
@@ -4752,7 +5013,7 @@
           '<div class="review-stat"><div class="review-stat-num" style="color:#047857;">' + readyCount + '</div><div class="review-stat-lbl">Complete &amp; Ready</div></div>' +
           '<div class="review-stat"><div class="review-stat-num" style="color:#b91c1c;">' + warnCount + '</div><div class="review-stat-lbl">With Warnings</div></div>' +
           '<div class="review-stat"><div class="review-stat-num" style="color:#d97706;">' + remCount + '</div><div class="review-stat-lbl">Missing Fields</div></div>' +
-          '<div class="review-stat"><div class="review-stat-num">' + Math.ceil(total / 4) + '+</div><div class="review-stat-lbl">4-Up PDF Sheets</div></div>';
+          '<div class="review-stat"><div class="review-stat-num">' + Math.max(1, Math.ceil(total / 4)) + '</div><div class="review-stat-lbl">4-Up PDF Sheets</div></div>';
 
         const listEl = document.getElementById('review-list');
         if (issueLines.length) {
@@ -4762,7 +5023,14 @@
           listEl.innerHTML = '';
           listEl.classList.add('hidden');
         }
+      }
 
+      function openReviewModal() {
+        const job = getActiveJob();
+        if (!job) return;
+        const blankChk = document.getElementById('review-exclude-blank');
+        if (blankChk) blankChk.checked = true;
+        renderReviewModalStats();
         document.getElementById('modal-review').classList.remove('hidden');
       }
 
@@ -4772,6 +5040,20 @@
         if (!job) return;
 
         await flushSaveNow();
+
+        const blankWrap = document.getElementById('review-blank-wrap');
+        const blankChk = document.getElementById('review-exclude-blank');
+        const excludeBlank = !!(blankWrap && !blankWrap.classList.contains('hidden') && blankChk && blankChk.checked);
+        const exportStructs = excludeBlank
+          ? job.structures.filter(function (st) { return !isBlankStructure(st); })
+          : job.structures;
+        const pdfJob = {
+          jobNumber: job.jobNumber,
+          projectName: job.projectName,
+          crew: job.crew,
+          date: job.date,
+          structures: exportStructs.length ? exportStructs : job.structures
+        };
 
         const progModal = document.getElementById('modal-progress');
         const progTitle = document.getElementById('progress-title');
@@ -4783,7 +5065,7 @@
         progModal.classList.remove('hidden');
 
         try {
-          const result = await generateOfflinePDF(job, function (cur, tot, label) {
+          const result = await generateOfflinePDF(pdfJob, function (cur, tot, label) {
             const pct = Math.min(100, Math.round((cur / Math.max(1, tot)) * 100));
             progFill.style.width = pct + '%';
             progStatus.textContent = label;
@@ -5008,8 +5290,8 @@
             rows.push([
               job.jobNumber, job.projectName, job.crew, job.date,
               st.structureId, displayStructType(st), st.location,
-              st.rim, st.wse, wseEv, st.sump, sumpEv,
-              populated.length ? (pi + 1) : '', refLabel, displayDir(p), p.invert, displaySize(p), displayMaterial(p), pEv,
+              formatTwoDecimals(st.rim), formatTwoDecimals(st.wse), wseEv, formatTwoDecimals(st.sump), sumpEv,
+              populated.length ? (pi + 1) : '', refLabel, displayDir(p), formatTwoDecimals(p.invert), displaySize(p), displayMaterial(p), pEv,
               displayAdjRings(st), displayBarrelDia(st),
               st.closedLid ? 'Y' : 'N', st.openLid ? 'Y' : 'N', st.curbLid ? 'Y' : 'N', st.beeHive ? 'Y' : 'N',
               st.cone ? 'Y' : 'N', st.flat ? 'Y' : 'N', st.conc ? 'Y' : 'N', st.brick ? 'Y' : 'N',
@@ -5042,7 +5324,13 @@
         return cleaned || fallback;
       }
 
-      function formatPhotoPath(jobNumber, structureId, seq, tag) {
+      function buildPhotoFolderRelPath(jobNumber, structureId) {
+        const jobSeg = sanitizePhotoSegment(jobNumber, 'Job');
+        const structSeg = sanitizePhotoSegment(structureId, 'Structure');
+        return jobSeg + '/' + structSeg + '/';
+      }
+
+      function buildPhotoRelPath(jobNumber, structureId, seq, tag) {
         const jobSeg = sanitizePhotoSegment(jobNumber, 'Job');
         const structSeg = sanitizePhotoSegment(structureId, 'Structure');
         const seqNum = Math.max(1, Math.floor(Number(seq) || 1));
@@ -5050,6 +5338,10 @@
         const tagSeg = sanitizePhotoSegment(tag, 'Photo');
         const filename = jobSeg + '_' + structSeg + '_' + seqStr + '_' + tagSeg + '.jpg';
         return jobSeg + '/' + structSeg + '/' + filename;
+      }
+
+      function formatPhotoPath(jobNumber, structureId, seq, tag) {
+        return buildPhotoRelPath(jobNumber, structureId, seq, tag);
       }
 
       function getStructurePhotoLabel(st, structIdx) {
@@ -5063,7 +5355,7 @@
         const structLbl = getStructurePhotoLabel(st, structIdx);
         st.photos.forEach(function (p, i) {
           const seq = i + 1;
-          const relPath = formatPhotoPath(jobNum, structLbl, seq, p.tag);
+          const relPath = buildPhotoRelPath(jobNum, structLbl, seq, p.tag);
           const slashIdx = relPath.lastIndexOf('/');
           p.seq = seq;
           p.sequence = seq;
@@ -5085,15 +5377,42 @@
         return PHOTO_TAG_SET.has(val) ? val : 'Cover / Lid';
       }
 
-      async function writePhotoToAndroidDisk(relPath, dataUrl) {
+      async function ensureAndroidPhotoDirs(plugins, jobSeg, structSeg) {
+        if (!plugins || !plugins.Filesystem || typeof plugins.Filesystem.mkdir !== 'function') return;
+        const dirs = [
+          'ManholeDipperPro/Photos/' + jobSeg,
+          'ManholeDipperPro/Photos/' + jobSeg + '/' + structSeg
+        ];
+        for (let i = 0; i < dirs.length; i++) {
+          try {
+            await plugins.Filesystem.mkdir({
+              path: dirs[i],
+              directory: 'DOCUMENTS',
+              recursive: true
+            });
+          } catch (mkdirErr) {
+            // Directory may already exist on Android; proceed safely
+          }
+        }
+      }
+
+      async function writePhotoToAndroidFolder(relPath, dataUrl) {
         if (!isCapacitorNative() || !relPath || !dataUrl) return '';
         const plugins = window.Capacitor && window.Capacitor.Plugins;
         if (!plugins || !plugins.Filesystem || typeof plugins.Filesystem.writeFile !== 'function') return '';
         const commaIdx = dataUrl.indexOf(',');
         if (commaIdx === -1) return '';
         const base64 = dataUrl.slice(commaIdx + 1);
-        const relDisk = 'ManholeDipperPro/Photos/' + relPath;
+        const parts = String(relPath).split('/').filter(Boolean);
+        // Enforce strict 2-level Job -> Structure hierarchy before writing
+        if (parts.length !== 3) return '';
+        const jobSeg = sanitizePhotoSegment(parts[0], 'Job');
+        const structSeg = sanitizePhotoSegment(parts[1], 'Structure');
+        const fileSeg = parts[2];
+        const safeRel = jobSeg + '/' + structSeg + '/' + fileSeg;
+        const relDisk = 'ManholeDipperPro/Photos/' + safeRel;
         try {
+          await ensureAndroidPhotoDirs(plugins, jobSeg, structSeg);
           await plugins.Filesystem.writeFile({
             path: relDisk,
             data: base64,
@@ -5104,6 +5423,28 @@
         } catch (err) {
           return '';
         }
+      }
+
+      async function writePhotoToAndroidDisk(relPath, dataUrl) {
+        return writePhotoToAndroidFolder(relPath, dataUrl);
+      }
+
+      async function readPhotoFromAndroidDisk(diskPath) {
+        if (!diskPath || !isCapacitorNative()) return '';
+        const plugins = window.Capacitor && window.Capacitor.Plugins;
+        if (!plugins || !plugins.Filesystem || typeof plugins.Filesystem.readFile !== 'function') return '';
+        const rel = String(diskPath).replace(/^Documents\//, '');
+        if (!rel) return '';
+        try {
+          const res = await plugins.Filesystem.readFile({
+            path: rel,
+            directory: 'DOCUMENTS'
+          });
+          if (res && typeof res.data === 'string' && res.data) {
+            return res.data.indexOf('data:') === 0 ? res.data : ('data:image/jpeg;base64,' + res.data);
+          }
+        } catch (err) {}
+        return '';
       }
 
       async function deletePhotoFromAndroidDisk(diskPath) {
@@ -5117,7 +5458,57 @@
             path: rel,
             directory: 'DOCUMENTS'
           });
+          if (typeof plugins.Filesystem.rmdir === 'function') {
+            const slash = rel.lastIndexOf('/');
+            if (slash > 0) {
+              try {
+                await plugins.Filesystem.rmdir({
+                  path: rel.slice(0, slash),
+                  directory: 'DOCUMENTS',
+                  recursive: false
+                });
+              } catch (rmdirErr) {}
+            }
+          }
         } catch (err) {}
+      }
+
+      async function resyncStructurePhotosOnAndroidDisk(job, st, structIdx) {
+        if (!job || !st || !Array.isArray(st.photos) || !st.photos.length) return false;
+        syncStructurePhotoPaths(job, st, structIdx);
+        if (!isCapacitorNative()) return false;
+        let changed = false;
+        for (let i = 0; i < st.photos.length; i++) {
+          const p = st.photos[i];
+          if (!p || !p.diskPath) continue;
+          const expectedDisk = 'Documents/ManholeDipperPro/Photos/' + p.relPath;
+          if (p.diskPath === expectedDisk) continue;
+          const oldDisk = p.diskPath;
+          let fullUrl = await loadPhotoBlobFromStore(p.id);
+          if (!fullUrl) fullUrl = await readPhotoFromAndroidDisk(oldDisk);
+          if (!fullUrl) continue;
+          const newDisk = await writePhotoToAndroidFolder(p.relPath, fullUrl);
+          if (newDisk) {
+            p.diskPath = newDisk;
+            p.storageMode = 'disk';
+            changed = true;
+            if (oldDisk !== newDisk) {
+              await deletePhotoFromAndroidDisk(oldDisk);
+            }
+          }
+        }
+        if (changed) {
+          saveDB();
+          renderPhotoGrid();
+        }
+        return changed;
+      }
+
+      async function resyncJobPhotosOnAndroidDisk(job) {
+        if (!job || !Array.isArray(job.structures)) return;
+        for (let i = 0; i < job.structures.length; i++) {
+          await resyncStructurePhotosOnAndroidDisk(job, job.structures[i], i);
+        }
       }
 
       async function cleanupPhotosForStructure(st) {
@@ -5276,7 +5667,8 @@
             allowEditing: false,
             resultType: 'uri',
             source: sourceMode,
-            correctOrientation: true
+            correctOrientation: true,
+            saveToGallery: false
           });
           const src = shot && (shot.webPath || shot.dataUrl);
           if (!src) return;
@@ -5354,22 +5746,21 @@
         if (!bar) return;
         const photos = (st && Array.isArray(st.photos)) ? st.photos : [];
         const diskPhotos = photos.filter(function (p) { return p && p.storageMode === 'disk' && p.diskPath; });
-        const jobSeg = sanitizePhotoSegment(job && job.jobNumber, 'Job');
-        const structSeg = sanitizePhotoSegment(getStructurePhotoLabel(st, currentStructIndex), 'Structure');
+        const folderRel = buildPhotoFolderRelPath(job && job.jobNumber, getStructurePhotoLabel(st, currentStructIndex));
 
         if (diskPhotos.length > 0 && diskPhotos.length === photos.length) {
           bar.innerHTML =
-            '<span>Storage:</span>' +
-            '<span class="photo-storage-badge disk">Documents/ManholeDipperPro/Photos/' + escapeHtml(jobSeg + '/' + structSeg) + '/</span>';
+            '<span>Folder: <strong id="photo-folder-preview">' + escapeHtml(folderRel) + '</strong></span>' +
+            '<span id="photo-storage-badge" class="photo-storage-badge disk">Documents/ManholeDipperPro/Photos/' + escapeHtml(folderRel) + '</span>';
         } else if (diskPhotos.length > 0) {
           bar.innerHTML =
-            '<span>Storage:</span>' +
-            '<span class="photo-storage-badge disk">Documents/ManholeDipperPro/Photos/' + escapeHtml(jobSeg + '/' + structSeg) + '/ (' + diskPhotos.length + ')</span>' +
-            '<span class="photo-storage-badge">App Storage (export via .zip) (' + (photos.length - diskPhotos.length) + ')</span>';
+            '<span>Folder: <strong id="photo-folder-preview">' + escapeHtml(folderRel) + '</strong></span>' +
+            '<span id="photo-storage-badge" class="photo-storage-badge disk">Documents/ManholeDipperPro/Photos/' + escapeHtml(folderRel) + ' (' + diskPhotos.length + ')</span>' +
+            '<span class="photo-storage-badge">App Storage (' + (photos.length - diskPhotos.length) + ')</span>';
         } else {
           bar.innerHTML =
-            '<span>Storage:</span>' +
-            '<span class="photo-storage-badge">App Storage (export via .zip)</span>';
+            '<span>Folder: <strong id="photo-folder-preview">' + escapeHtml(folderRel) + '</strong></span>' +
+            '<span id="photo-storage-badge" class="photo-storage-badge">App Storage (ZIP: ' + escapeHtml(folderRel) + ')</span>';
         }
       }
 
@@ -5454,7 +5845,9 @@
         const warnEl = document.getElementById('photo-modal-thumb-warn');
 
         titleEl.textContent = 'Photo #' + String(idx + 1).padStart(2, '0') + ' — ' + (photo.tag || 'Field Photo');
-        pathEl.textContent = photo.relPath || photo.filename || '—';
+        pathEl.textContent = (photo.storageMode === 'disk' && photo.diskPath)
+          ? photo.diskPath
+          : (photo.relPath || photo.filename || '—');
         storageEl.textContent = getPhotoStorageLabel(photo);
         storageEl.classList.toggle('disk', photo.storageMode === 'disk' && !!photo.diskPath);
         timeEl.textContent = photo.capturedAt ? photo.capturedAt.replace('T', ' ').slice(0, 19) : '—';
@@ -5505,15 +5898,16 @@
         syncStructurePhotoPaths(job, st, currentStructIndex);
 
         if (photo.relPath !== oldRelPath && oldDiskPath) {
-          await deletePhotoFromAndroidDisk(oldDiskPath);
-          photo.diskPath = '';
-          photo.storageMode = 'app';
-          const fullUrl = await loadPhotoBlobFromStore(photo.id);
+          let fullUrl = await loadPhotoBlobFromStore(photo.id);
+          if (!fullUrl) fullUrl = await readPhotoFromAndroidDisk(oldDiskPath);
           if (fullUrl) {
-            const newDisk = await writePhotoToAndroidDisk(photo.relPath, fullUrl);
+            const newDisk = await writePhotoToAndroidFolder(photo.relPath, fullUrl);
             if (newDisk) {
               photo.diskPath = newDisk;
               photo.storageMode = 'disk';
+              if (oldDiskPath !== newDisk) {
+                await deletePhotoFromAndroidDisk(oldDiskPath);
+              }
             }
           }
         }
@@ -5522,6 +5916,34 @@
         renderPhotoGrid();
         closePhotoViewerModal();
         showToast('Updated photo details');
+      }
+
+      async function shareActiveViewerPhoto() {
+        const job = getActiveJob();
+        const st = getActiveStructure();
+        if (!job || !st || !activeViewerPhotoId) return;
+        const idx = (st.photos || []).findIndex(function (p) { return p.id === activeViewerPhotoId; });
+        if (idx === -1) return;
+
+        syncStructurePhotoPaths(job, st, currentStructIndex);
+        const photo = st.photos[idx];
+        let srcUrl = await loadPhotoBlobFromStore(photo.id);
+        if (!srcUrl && photo.diskPath) srcUrl = await readPhotoFromAndroidDisk(photo.diskPath);
+        if (!srcUrl) srcUrl = photo.thumbDataUrl || '';
+        if (!srcUrl) {
+          showToast('Photo image data is unavailable');
+          return;
+        }
+        try {
+          const bytes = dataUrlToUint8Array(srcUrl);
+          // Always include <JobNumber>_<StructureID>_<NN>_<Tag>.jpg in shared/saved filename
+          const relPath = buildPhotoRelPath(job.jobNumber, getStructurePhotoLabel(st, currentStructIndex), idx + 1, photo.tag);
+          const filename = relPath.slice(relPath.lastIndexOf('/') + 1);
+          downloadBlob(filename, new Blob([bytes], { type: 'image/jpeg' }));
+          showToast('Exported ' + filename);
+        } catch (err) {
+          showToast('Could not export photo: ' + (err && err.message ? err.message : 'Invalid image'));
+        }
       }
 
       async function deleteActiveViewerPhoto() {
@@ -5804,14 +6226,15 @@
           if (progFill) progFill.style.width = '98%';
           await new Promise(function (r) { setTimeout(r, 0); });
 
+          const safeJob = sanitizePhotoSegment(job.jobNumber, 'Job');
+          // Strictly place photo_index.csv inside the Job folder (<JobNumber>/photo_index.csv)
           zipEntries.push({
-            name: 'photo_index.csv',
+            name: safeJob + '/photo_index.csv',
             data: encodeUtf8(csvRows.join('\n')),
             date: new Date()
           });
 
           const zipBlob = buildZipBlob(zipEntries);
-          const safeJob = sanitizePhotoSegment(job.jobNumber, 'Job');
           const zipName = scope === 'structure'
             ? ('Photos_' + safeJob + '_' + sanitizePhotoSegment(getStructurePhotoLabel(activeSt, currentStructIndex), 'Structure') + '.zip')
             : ('Photos_' + safeJob + '.zip');
@@ -5822,7 +6245,7 @@
           if (thumbOnlyCount > 0) warnParts.push(thumbOnlyCount + ' thumbnail-only');
           if (corruptCount > 0) warnParts.push(corruptCount + ' skipped-corrupt');
           if (warnParts.length) {
-            showToast('Exported ' + packedCount + ' photo(s) (' + warnParts.join(', ') + ' — see photo_index.csv)');
+            showToast('Exported ' + packedCount + ' photo(s) (' + warnParts.join(', ') + ' — see ' + safeJob + '/photo_index.csv)');
           } else {
             showToast('Exported ' + packedCount + ' photo' + (packedCount === 1 ? '' : 's') + ' to ' + zipName);
           }
@@ -5833,6 +6256,10 @@
           isExportingPhotos = false;
           if (progModal) progModal.classList.add('hidden');
         }
+      }
+
+      function exportJobPhotosZip() {
+        return exportPhotosZip('job');
       }
 
       /* -----------------------------------------------------------------------
@@ -5912,6 +6339,7 @@
             }
             uiState.activeJobNumber = jobNum;
             saveUIState();
+            resyncJobPhotosOnAndroidDisk(job);
           }
           job.projectName = proj;
           job.crew = crew;
@@ -6093,21 +6521,33 @@
             'Generated ' + multiPdf.totalPages + ' pages (' + multiPdf.suppPages + ' supplemental); Line 1 appears once (no duplication), Line 85 rendered'
           );
 
-          // 7. JSON Round-Trip Fidelity (Isolated in Memory)
+          // 7. JSON Round-Trip Fidelity & Exact From/To Flow Order Preservation (Isolated in Memory)
+          const orderJob = createJob('RT-1', 'Flow Order & Round-Trip', 'Crew F', '2026-12-03');
+          orderJob.structures[0].structureId = '5179';
+          orderJob.structures[0].structureType = 'Sanitary';
+          orderJob.structures[0].pipes[0] = normalizePipe({ dir: 'W/E', invert: '12.2', size: '8', material: 'PVC' });
+          orderJob.structures[0].pipes[1] = normalizePipe({ dir: 'S/N', invert: '12.4', size: '8', material: 'PVC' });
+          const orderSt2 = createEmptyStructure('5133');
+          orderSt2.structureType = 'Water Valve Vault';
+          orderSt2.pipes[0] = normalizePipe({ dir: 'E/W', invert: '5.5', size: '12', material: 'DIP' });
+          orderSt2.pipes[1] = normalizePipe({ dir: 'N/S', invert: '5', size: '8', material: 'DIP' });
+          orderJob.structures.push(orderSt2);
           const rtPayload = JSON.stringify({
             rev: 5,
             savedAt: Date.now(),
-            jobs: { 'RT-1': topJob }
+            jobs: { 'RT-1': orderJob }
           });
           const rtParsed = JSON.parse(rtPayload);
           const rtJob = normalizeJob(rtParsed.jobs['RT-1'], 'RT-1');
           assert(
-            '7. JSON Export/Import Round-Trip Fidelity',
+            '7. JSON Round-Trip Fidelity & Exact From/To Flow Order',
             isValidDB(rtParsed) &&
             rtJob.structures.length === 2 &&
-            displayDir(rtJob.structures[0].pipes[0]) === 'E/W' &&
-            displayDir(rtJob.structures[1].pipes[0]) === 'N/S',
-            'All jobs, structures, and run-through directions survived JSON round-trip intact'
+            displayDir(rtJob.structures[0].pipes[0]) === 'W/E' &&
+            displayDir(rtJob.structures[0].pipes[1]) === 'S/N' &&
+            displayDir(rtJob.structures[1].pipes[0]) === 'E/W' &&
+            displayDir(rtJob.structures[1].pipes[1]) === 'N/S',
+            'Exact From/To flow orders (W/E, S/N, E/W, N/S) preserved untouched across JSON round-trip'
           );
 
           // 8. Field Photos Path Formatting, Chunked PKZIP Integrity, Corrupt Resilience & PDF Exclusion
@@ -6117,7 +6557,7 @@
           const sampleCsv = 'JobNumber,StructureID,RelativePath,Status\nTOP-1,WVV-4,' + expectedRel + ',Full-Res';
           const zipBlob = buildZipBlob([
             { name: expectedRel, data: sampleJpegBytes, date: new Date('2026-12-25T12:00:00Z') },
-            { name: 'photo_index.csv', data: encodeUtf8(sampleCsv), date: new Date('2026-12-25T12:00:00Z') }
+            { name: 'TOP-1/photo_index.csv', data: encodeUtf8(sampleCsv), date: new Date('2026-12-25T12:00:00Z') }
           ]);
           const zipBuf = typeof zipBlob.arrayBuffer === 'function'
             ? await zipBlob.arrayBuffer()
@@ -6139,7 +6579,7 @@
           }
           let zipText = '';
           for (let zi = 0; zi < zipBytes.length; zi++) zipText += String.fromCharCode(zipBytes[zi]);
-          const hasZipPaths = zipText.indexOf(expectedRel) !== -1 && zipText.indexOf('photo_index.csv') !== -1;
+          const hasZipPaths = zipText.indexOf(expectedRel) !== -1 && zipText.indexOf('TOP-1/photo_index.csv') !== -1;
 
           let corruptCaught = false;
           try {
@@ -6175,6 +6615,46 @@
             corruptCaught &&
             pdfExcludesPhotos,
             'Path=' + formattedRel + '; ZIP=' + zipBytes.length + 'B (PK0304+EOCD valid); corrupt JPEG caught; photos excluded from PDF'
+          );
+
+          // 9. Field Upgrade Verification: Job-First Photos, 2-Decimals, "/" Rings, Flow Vectors, Blank Filter, MM/DD/YYYY
+          const fieldPhoto1 = buildPhotoRelPath('2402149', '5123', 1, 'Cover / Lid');
+          const fieldPhotoSlash = buildPhotoRelPath('2402149 / A', '5123', 1, 'Cover / Lid');
+          const photoPathOk =
+            fieldPhoto1 === '2402149/5123/2402149_5123_01_Cover_Lid.jpg' &&
+            fieldPhotoSlash === '2402149_A/5123/2402149_A_5123_01_Cover_Lid.jpg' &&
+            fieldPhotoSlash.split('/').length === 3;
+          const decOk =
+            formatTwoDecimals('5') === '5.00' &&
+            formatTwoDecimals('5.5') === '5.50' &&
+            formatTwoDecimals('12.2') === '12.20' &&
+            formatTwoDecimals('3.9') === '3.90' &&
+            formatTwoDecimals('') === '';
+          const ringOk =
+            displayAdjRings({ adjRings: '0"', adjRingsOther: '' }) === '/' &&
+            displayAdjRings({ adjRings: '0', adjRingsOther: '' }) === '/' &&
+            displayAdjRings({ adjRings: '/', adjRingsOther: '' }) === '/' &&
+            displayAdjRings({ adjRings: '6"', adjRingsOther: '' }) === '6"';
+          const vWE = computeFlowArrowVector('W/E', 'Sanitary');
+          const vEW = computeFlowArrowVector('E/W', 'Sanitary');
+          const vNS = computeFlowArrowVector('N/S', 'Storm Manhole');
+          const vSN = computeFlowArrowVector('S/N', 'Storm Manhole');
+          const vWVV = computeFlowArrowVector('N/S', 'Water Valve Vault');
+          const vecOk =
+            !!(vWE && vWE.ux > 0.99 && Math.abs(vWE.uy) < 0.01) &&
+            !!(vEW && vEW.ux < -0.99 && Math.abs(vEW.uy) < 0.01) &&
+            !!(vNS && Math.abs(vNS.ux) < 0.01 && vNS.uy > 0.99) &&
+            !!(vSN && Math.abs(vSN.ux) < 0.01 && vSN.uy < -0.99) &&
+            vWVV === null;
+          const blankSt = createEmptyStructure('');
+          const nonBlankSt = createEmptyStructure('5123');
+          const blankOk = isBlankStructure(blankSt) === true && isBlankStructure(nonBlankSt) === false;
+          const dateOk = formatDateMMDDYYYY('2026-12-03') === '12/03/2026';
+
+          assert(
+            '9. Field Upgrade: Job-First Photos, 2-Decimals, "/" Rings, Flow Vectors, Blank Check & Date',
+            photoPathOk && decOk && ringOk && vecOk && blankOk && dateOk,
+            'Job-first paths (' + fieldPhoto1 + ', ' + fieldPhotoSlash + '), 2-dec (5.00/5.50/12.20/3.90), 0"->/, W/E->+x E/W->-x N/S->+y S/N->-y WVV->null, blank filter & 12/03/2026 verified'
           );
         } catch (err) {
           failed++;
@@ -6300,6 +6780,22 @@
         const pipeTbody = document.getElementById('pipe-tbody');
         pipeTbody.addEventListener('input', handlePipeEvent);
         pipeTbody.addEventListener('change', handlePipeEvent);
+        // Format pipe inverts / top-of-pipe measurements to 2 decimal places on blur (never jumps cursor while typing)
+        pipeTbody.addEventListener('focusout', function (e) {
+          const target = e.target;
+          if (!target || target.getAttribute('data-field') !== 'invert') return;
+          const row = parseInt(target.getAttribute('data-row'), 10);
+          const st = getActiveStructure();
+          if (isNaN(row) || !st || !st.pipes[row]) return;
+          const fmt = formatTwoDecimals(target.value);
+          if (fmt !== target.value || fmt !== st.pipes[row].invert) {
+            target.value = fmt;
+            st.pipes[row].invert = fmt;
+            updateCalculatedElevations();
+            updateActiveSidebarCard();
+            saveDB();
+          }
+        });
         pipeTbody.addEventListener('click', function (e) {
           const btn = e.target.closest('[data-del-row]');
           if (!btn) return;
@@ -6455,6 +6951,11 @@
           updateActiveSidebarCard();
           renderPhotoGrid();
         });
+        document.getElementById('f-structure-id').addEventListener('blur', function () {
+          const job = getActiveJob();
+          const st = getActiveStructure();
+          if (job && st) resyncStructurePhotosOnAndroidDisk(job, st, currentStructIndex);
+        });
         bindField('f-structure-type', 'structureType', function (st, el) {
           const otherEl = document.getElementById('f-structure-type-other');
           otherEl.classList.toggle('hidden', el.value !== 'Other');
@@ -6474,6 +6975,24 @@
         });
         bindField('f-wse', 'wse', updateCalculatedElevations);
         bindField('f-sump', 'sump', updateCalculatedElevations);
+
+        // Format Rim, WSE, and SUMP to 2 decimal places on blur (never jumps cursor while typing)
+        [['f-rim', 'rim'], ['f-wse', 'wse'], ['f-sump', 'sump']].forEach(function (pair) {
+          const el = document.getElementById(pair[0]);
+          if (!el) return;
+          el.addEventListener('blur', function () {
+            const st = getActiveStructure();
+            if (!st) return;
+            const fmt = formatTwoDecimals(el.value);
+            if (fmt !== el.value || fmt !== st[pair[1]]) {
+              el.value = fmt;
+              st[pair[1]] = fmt;
+              updateCalculatedElevations();
+              updateActiveSidebarCard();
+              saveDB();
+            }
+          });
+        });
 
         bindField('f-adj-rings', 'adjRings', function (st, el) {
           const otherEl = document.getElementById('f-adj-rings-other');
@@ -6549,7 +7068,7 @@
         // Detail Canvas Controls
         document.getElementById('detail-btn-autodraw').addEventListener('click', function () {
           const st = getActiveStructure();
-          if (st && detailPad) detailPad.autoDrawPipes(st.pipes);
+          if (st && detailPad) detailPad.autoDrawPipes(st.pipes, displayStructType(st));
         });
         document.getElementById('detail-btn-pen').addEventListener('click', function () {
           detailPad.setTool('pen');
@@ -6633,8 +7152,9 @@
           exportPhotosZip('structure');
         });
         document.getElementById('btn-export-job-photos').addEventListener('click', function () {
-          exportPhotosZip('job');
+          exportJobPhotosZip();
         });
+        document.getElementById('photo-modal-share').addEventListener('click', shareActiveViewerPhoto);
         document.getElementById('photo-modal-close').addEventListener('click', closePhotoViewerModal);
         document.getElementById('photo-modal-save').addEventListener('click', savePhotoModalChanges);
         document.getElementById('photo-modal-delete').addEventListener('click', deleteActiveViewerPhoto);
@@ -6667,6 +7187,7 @@
         document.getElementById('review-cancel').addEventListener('click', function () {
           document.getElementById('modal-review').classList.add('hidden');
         });
+        document.getElementById('review-exclude-blank').addEventListener('change', renderReviewModalStats);
         document.getElementById('review-proceed').addEventListener('click', executeSavePDF);
 
         document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
