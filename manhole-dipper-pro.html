@@ -452,6 +452,25 @@
       gap: 6px;
     }
 
+    .nav-bar-bottom {
+      margin-top: 14px;
+      margin-bottom: max(18px, env(safe-area-inset-bottom));
+      border: 2px solid var(--border-strong);
+      background: #f8fafc;
+      box-shadow: var(--shadow-md);
+    }
+
+    .nav-bar-bottom .btn {
+      min-height: 44px;
+      padding: 0 14px;
+      font-size: 14px;
+    }
+
+    .nav-bar-bottom .nav-bar-left,
+    .nav-bar-bottom .nav-bar-right {
+      gap: 8px;
+    }
+
     .nav-indicator {
       font-weight: 800;
       font-size: 14px;
@@ -822,6 +841,39 @@
       color: #ffffff;
     }
 
+    .draw-lock-btn {
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .draw-lock-btn.is-locked {
+      background: var(--warning-bg);
+      border: 2px solid var(--warning-border);
+      color: var(--warning-text);
+    }
+
+    .draw-lock-btn.is-unlocked {
+      background: var(--success);
+      border: 2px solid var(--success);
+      color: #ffffff;
+    }
+
+    .draw-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
     .swatch-btn {
       width: 30px;
       height: 30px;
@@ -840,13 +892,18 @@
       max-width: 360px;
       aspect-ratio: 1 / 1;
       margin: 0 auto;
-      border: 2px solid #334155;
+      border: 2px solid var(--success);
       border-radius: var(--radius-sm);
       background: #ffffff;
       overflow: hidden;
       position: relative;
       touch-action: none;
       user-select: none;
+    }
+
+    .canvas-stage.is-locked {
+      border: 2px dashed var(--warning-border);
+      touch-action: pan-y;
     }
 
     .canvas-stage canvas {
@@ -858,6 +915,10 @@
       touch-action: none;
     }
 
+    .canvas-stage.is-locked canvas {
+      touch-action: pan-y;
+    }
+
     .canvas-stage canvas.guide-layer {
       pointer-events: none;
       z-index: 1;
@@ -866,6 +927,35 @@
     .canvas-stage canvas.ink-layer {
       z-index: 2;
       cursor: crosshair;
+      pointer-events: auto;
+    }
+
+    .canvas-stage.is-locked canvas.ink-layer {
+      pointer-events: none;
+      cursor: default;
+      touch-action: pan-y;
+    }
+
+    .canvas-lock-pill {
+      margin: -2px auto 0;
+      pointer-events: none;
+      background: var(--warning-bg);
+      border: 1.5px solid var(--warning-border);
+      color: var(--warning-text);
+      border-radius: 999px;
+      padding: 3px 11px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+      display: none;
+    }
+
+    .canvas-stage.is-locked + .canvas-lock-pill {
+      display: inline-block;
     }
 
     /* =========================================================================
@@ -1375,6 +1465,26 @@
       .photo-toolbar-btns .btn {
         flex: 1 1 calc(50% - 4px);
       }
+
+      /* Side scroll gutters so thumbs can scroll past unlocked canvases on mobile */
+      .canvas-stage {
+        max-width: min(360px, calc(100% - 44px));
+      }
+
+      .nav-bar-bottom {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .nav-bar-bottom .nav-bar-left,
+      .nav-bar-bottom .nav-bar-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .nav-bar-bottom .nav-bar-right .btn {
+        flex: 1 1 auto;
+      }
     }
   </style>
 </head>
@@ -1628,10 +1738,13 @@
       </section>
 
       <!-- Section 5: Interactive Two-Layer Drawable Diagrams (Black & Red Pens Only) -->
-      <section class="card">
+      <section class="card" id="section-drawable-diagrams">
         <h2 class="card-title">
           <span>Drawable Diagrams (Mouse, Touch &amp; Stylus)</span>
-          <button id="btn-palm-mode" type="button" class="tool-btn">Palm: Auto</button>
+          <div class="draw-header-actions">
+            <button id="btn-draw-lock" type="button" class="draw-lock-btn is-locked" aria-pressed="false">Locked &mdash; Tap to Draw</button>
+            <button id="btn-palm-mode" type="button" class="tool-btn">Palm: Auto</button>
+          </div>
         </h2>
         <div class="grid-2">
           <!-- Structure Detail Canvas -->
@@ -1641,6 +1754,7 @@
               <span class="card-subtitle">Guides never erased</span>
             </div>
             <div class="canvas-toolbar">
+              <button id="detail-btn-draw-lock" type="button" class="draw-lock-btn is-locked" aria-pressed="false">Locked &mdash; Tap to Draw</button>
               <button id="detail-btn-autodraw" type="button" class="tool-btn green">Auto-Draw Pipes</button>
               <button id="detail-btn-pen" type="button" class="tool-btn active">Pen</button>
               <button id="detail-btn-eraser" type="button" class="tool-btn">Eraser</button>
@@ -1650,10 +1764,11 @@
               <button id="detail-btn-redo" type="button" class="tool-btn">Redo</button>
               <button id="detail-btn-clear" type="button" class="tool-btn">Clear</button>
             </div>
-            <div class="canvas-stage">
+            <div id="stage-detail" class="canvas-stage is-locked">
               <canvas id="canvas-detail-guide" class="guide-layer" width="720" height="720"></canvas>
               <canvas id="canvas-detail-ink" class="ink-layer" width="720" height="720"></canvas>
             </div>
+            <div class="canvas-lock-pill">Scroll Safe &middot; Tap &#39;Tap to Draw&#39; to sketch</div>
           </div>
 
           <!-- Area Sketch Canvas -->
@@ -1663,6 +1778,7 @@
               <span class="card-subtitle">Illustrative Only (Not to Scale)</span>
             </div>
             <div class="canvas-toolbar">
+              <button id="area-btn-draw-lock" type="button" class="draw-lock-btn is-locked" aria-pressed="false">Locked &mdash; Tap to Draw</button>
               <button id="area-btn-north" type="button" class="tool-btn blue">+ North Arrow</button>
               <button id="area-btn-grid" type="button" class="tool-btn active">Grid: ON</button>
               <button id="area-btn-pen" type="button" class="tool-btn active">Pen</button>
@@ -1673,10 +1789,11 @@
               <button id="area-btn-redo" type="button" class="tool-btn">Redo</button>
               <button id="area-btn-clear" type="button" class="tool-btn">Clear</button>
             </div>
-            <div class="canvas-stage">
+            <div id="stage-area" class="canvas-stage is-locked">
               <canvas id="canvas-area-guide" class="guide-layer" width="720" height="720"></canvas>
               <canvas id="canvas-area-ink" class="ink-layer" width="720" height="720"></canvas>
             </div>
+            <div class="canvas-lock-pill">Scroll Safe &middot; Tap &#39;Tap to Draw&#39; to sketch</div>
           </div>
         </div>
       </section>
@@ -1716,6 +1833,19 @@
 
         <div id="photo-grid" class="photo-grid"></div>
       </section>
+
+      <!-- Bottom Structure Navigation Bar (Thumb-Friendly; Avoids Scrolling Back Past Canvases) -->
+      <nav class="nav-bar nav-bar-bottom" aria-label="Bottom Structure Navigation">
+        <div class="nav-bar-left">
+          <button id="btn-prev-struct-bottom" type="button" class="btn btn-outline">&larr; Prev</button>
+          <span id="nav-indicator-bottom" class="nav-indicator">Structure 1 of 1</span>
+          <button id="btn-scroll-top" type="button" class="btn btn-outline" title="Jump back to top of current structure">&uarr; Top</button>
+        </div>
+        <div class="nav-bar-right">
+          <button id="btn-next-struct-bottom" type="button" class="btn btn-primary">Next &rarr;</button>
+          <button id="btn-add-struct-bottom" type="button" class="btn btn-success">+ Add Structure</button>
+        </div>
+      </nav>
     </main>
   </div>
 
@@ -1947,9 +2077,41 @@
       let writeChain = Promise.resolve();
       let syncChannel = null;
 
-      // Two-layer canvas controllers
+      // Two-layer canvas controllers & Locked-by-default Scroll Guard
       let detailPad = null;
       let areaPad = null;
+      let drawUnlocked = false;
+
+      function scrollEditorToTop() {
+        try {
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        } catch (e) {
+          window.scrollTo(0, 0);
+        }
+        if (document.documentElement) document.documentElement.scrollTop = 0;
+        if (document.body) document.body.scrollTop = 0;
+      }
+
+      function setDrawingUnlocked(unlocked, notify) {
+        drawUnlocked = !!unlocked;
+        const locked = !drawUnlocked;
+        const label = drawUnlocked ? 'Drawing ON \u2014 Tap to Lock' : 'Locked \u2014 Tap to Draw';
+        ['btn-draw-lock', 'detail-btn-draw-lock', 'area-btn-draw-lock'].forEach(function (id) {
+          const btn = document.getElementById(id);
+          if (!btn) return;
+          btn.textContent = label;
+          btn.classList.toggle('is-locked', locked);
+          btn.classList.toggle('is-unlocked', drawUnlocked);
+          btn.setAttribute('aria-pressed', drawUnlocked ? 'true' : 'false');
+        });
+        ['stage-detail', 'stage-area'].forEach(function (id) {
+          const stage = document.getElementById(id);
+          if (stage) stage.classList.toggle('is-locked', locked);
+        });
+        if (notify) {
+          showToast(drawUnlocked ? 'Drawing unlocked — tap Lock when finished' : 'Canvases locked (Scroll Safe)');
+        }
+      }
 
       // Field Photos memory LRU cache (capped at 3 entries when IndexedDB PHOTO_STORE is active),
       // double-tap locks, and cold-start Android camera restoration buffer
@@ -3284,6 +3446,7 @@
         }
 
         inkCanvas.addEventListener('pointerdown', function (e) {
+          if (!drawUnlocked) return;
           if (saveBlocked || staleLocked) return;
           if (drawing) return;
           if (shouldRejectPointer(e)) return;
@@ -3311,6 +3474,7 @@
         });
 
         inkCanvas.addEventListener('pointermove', function (e) {
+          if (!drawUnlocked) return;
           if (!drawing || e.pointerId !== activePointerId || !lastPt) return;
           e.preventDefault();
           const pt = getPoint(e);
@@ -3979,7 +4143,9 @@
           btn.innerHTML = buildSidebarCardInnerHTML(st, idx, job, check);
           btn.addEventListener('click', function () {
             currentStructIndex = idx;
+            setDrawingUnlocked(false);
             renderEditor();
+            scrollEditorToTop();
           });
           listEl.appendChild(btn);
         });
@@ -3994,12 +4160,21 @@
         if (countEl) {
           countEl.textContent = (q || onlyIssues) ? (shown + ' / ' + job.structures.length) : String(job.structures.length);
         }
-        if (navInd) navInd.textContent = 'Structure ' + (currentStructIndex + 1) + ' of ' + job.structures.length;
+        const indText = 'Structure ' + (currentStructIndex + 1) + ' of ' + job.structures.length;
+        if (navInd) navInd.textContent = indText;
+        const navIndBottom = document.getElementById('nav-indicator-bottom');
+        if (navIndBottom) navIndBottom.textContent = indText;
 
+        const atFirst = currentStructIndex <= 0;
+        const atLast = currentStructIndex >= job.structures.length - 1;
         const prevBtn = document.getElementById('btn-prev-struct');
         const nextBtn = document.getElementById('btn-next-struct');
-        if (prevBtn) prevBtn.disabled = currentStructIndex <= 0;
-        if (nextBtn) nextBtn.disabled = currentStructIndex >= job.structures.length - 1;
+        const prevBtnBottom = document.getElementById('btn-prev-struct-bottom');
+        const nextBtnBottom = document.getElementById('btn-next-struct-bottom');
+        if (prevBtn) prevBtn.disabled = atFirst;
+        if (nextBtn) nextBtn.disabled = atLast;
+        if (prevBtnBottom) prevBtnBottom.disabled = atFirst;
+        if (nextBtnBottom) nextBtnBottom.disabled = atLast;
       }
 
       // Fast in-place update of only the active sidebar card while typing (handles 200+ structures smoothly)
@@ -6826,7 +7001,9 @@
           uiState.activeJobNumber = e.target.value;
           restoreSelectedStructureIndex();
           saveUIState();
+          setDrawingUnlocked(false);
           renderEditor();
+          scrollEditorToTop();
         });
 
         document.getElementById('btn-new-job').addEventListener('click', function () { openJobModal('new'); });
@@ -6858,17 +7035,49 @@
           renderSidebar();
         });
 
-        // --- Structure Management (Blank IDs + Auto-Focus) ---
-        document.getElementById('btn-add-struct').addEventListener('click', function () {
+        // --- Structure Management (Blank IDs + Auto-Focus + Auto-Scroll + Auto-Re-Lock Canvases) ---
+        function focusStructureIdAtTop() {
+          scrollEditorToTop();
+          const idEl = document.getElementById('f-structure-id');
+          if (idEl) {
+            try { idEl.focus({ preventScroll: true }); } catch (e) { idEl.focus(); }
+          }
+          scrollEditorToTop();
+        }
+
+        function addNewBlankStructure() {
           const job = getActiveJob();
           if (!job) return;
           job.structures.push(createEmptyStructure(''));
           currentStructIndex = job.structures.length - 1;
+          setDrawingUnlocked(false);
           saveDB();
           renderEditor();
-          document.getElementById('f-structure-id').focus();
+          focusStructureIdAtTop();
           showToast('Added blank structure');
-        });
+        }
+
+        function goToPrevStructure() {
+          if (currentStructIndex > 0) {
+            currentStructIndex--;
+            setDrawingUnlocked(false);
+            renderEditor();
+            scrollEditorToTop();
+          }
+        }
+
+        function goToNextStructure() {
+          const job = getActiveJob();
+          if (job && currentStructIndex < job.structures.length - 1) {
+            currentStructIndex++;
+            setDrawingUnlocked(false);
+            renderEditor();
+            scrollEditorToTop();
+          }
+        }
+
+        document.getElementById('btn-add-struct').addEventListener('click', addNewBlankStructure);
+        document.getElementById('btn-add-struct-bottom').addEventListener('click', addNewBlankStructure);
 
         document.getElementById('btn-copy-attrs').addEventListener('click', function () {
           const job = getActiveJob();
@@ -6886,26 +7095,18 @@
           });
           job.structures.splice(currentStructIndex + 1, 0, copy);
           currentStructIndex++;
+          setDrawingUnlocked(false);
           saveDB();
           renderEditor();
-          document.getElementById('f-structure-id').focus();
+          focusStructureIdAtTop();
           showToast('Created new structure with copied attributes');
         });
 
-        document.getElementById('btn-prev-struct').addEventListener('click', function () {
-          if (currentStructIndex > 0) {
-            currentStructIndex--;
-            renderEditor();
-          }
-        });
-
-        document.getElementById('btn-next-struct').addEventListener('click', function () {
-          const job = getActiveJob();
-          if (job && currentStructIndex < job.structures.length - 1) {
-            currentStructIndex++;
-            renderEditor();
-          }
-        });
+        document.getElementById('btn-prev-struct').addEventListener('click', goToPrevStructure);
+        document.getElementById('btn-prev-struct-bottom').addEventListener('click', goToPrevStructure);
+        document.getElementById('btn-next-struct').addEventListener('click', goToNextStructure);
+        document.getElementById('btn-next-struct-bottom').addEventListener('click', goToNextStructure);
+        document.getElementById('btn-scroll-top').addEventListener('click', scrollEditorToTop);
 
         document.getElementById('btn-del-struct').addEventListener('click', function () {
           const job = getActiveJob();
@@ -6925,8 +7126,10 @@
                 currentStructIndex = job.structures.length - 1;
               }
               cleanupPhotosForStructure(removedStruct);
+              setDrawingUnlocked(false);
               saveDB();
               renderEditor();
+              scrollEditorToTop();
               showToast('Structure deleted');
             }
           );
@@ -7046,7 +7249,17 @@
           });
         }
 
-        // --- Canvas Toolbars (Black & Red Pens Only + Palm Reject Toggle) ---
+        // --- Canvas Toolbars (Locked-by-Default Scroll Guard + Black & Red Pens + Palm Reject) ---
+        ['btn-draw-lock', 'detail-btn-draw-lock', 'area-btn-draw-lock'].forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el) {
+            el.addEventListener('click', function () {
+              setDrawingUnlocked(!drawUnlocked, true);
+            });
+          }
+        });
+        setDrawingUnlocked(false, false);
+
         document.getElementById('btn-palm-mode').addEventListener('click', function (e) {
           uiState.palmMode = uiState.palmMode === 'stylus' ? 'auto' : 'stylus';
           e.currentTarget.textContent = uiState.palmMode === 'stylus' ? 'Palm: Stylus Only' : 'Palm: Auto';
