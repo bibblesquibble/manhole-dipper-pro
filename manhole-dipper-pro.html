@@ -789,6 +789,84 @@
       color: var(--primary-hover);
     }
 
+    .bottom-type-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .choice-check-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 13px;
+      line-height: 1.15;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .choice-check-pill:hover {
+      background: #f8fafc;
+      border-color: var(--primary);
+    }
+
+    .choice-check-pill.is-checked {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary-hover);
+    }
+
+    .choice-check-box {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 2px solid var(--border-strong);
+      background: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .choice-check-pill.is-checked .choice-check-box {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .quick-notes-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .quick-note-chip,
+    .field label.quick-note-chip {
+      min-height: 44px;
+      padding: 6px 11px;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--text-main);
+    }
+
+    .field label.quick-note-chip:has(input:checked) {
+      color: var(--primary-hover);
+    }
+
     /* =========================================================================
        5. TWO-LAYER INTERACTIVE DRAWING CANVASES (Black & Red Only)
        ========================================================================= */
@@ -1615,13 +1693,27 @@
             </div>
           </div>
           <div class="field">
-            <label for="f-sump">SUMP (Measure Down ft)</label>
+            <label id="lbl-sump" for="f-sump">SUMP (MD ft)</label>
             <div class="calc-box">
-              <input id="f-sump" type="text" inputmode="decimal" class="input" placeholder="MD ft" autocomplete="off" enterkeyhint="next" />
+              <input id="f-sump" type="text" inputmode="decimal" class="input" placeholder="MD ft" autocomplete="off" enterkeyhint="next" aria-label="SUMP (MD ft)" />
               <div class="calc-readout">
-                <span class="calc-readout-label">SUMP Elev (ft)</span>
+                <span id="calc-sump-elev-label" class="calc-readout-label">SUMP Elev (ft)</span>
                 <span id="calc-sump-elev" class="calc-readout-val">—</span>
               </div>
+            </div>
+            <div id="bottom-type-group" class="bottom-type-group" role="group" aria-label="Bottom measure-down type">
+              <button id="bt-sump" type="button" class="choice-check-pill is-checked" role="checkbox" aria-checked="true" data-bottom-type="SUMP">
+                <span class="choice-check-box" aria-hidden="true">&#10003;</span>
+                <span>Sump</span>
+              </button>
+              <button id="bt-bottom" type="button" class="choice-check-pill" role="checkbox" aria-checked="false" data-bottom-type="BOTTOM">
+                <span class="choice-check-box" aria-hidden="true"></span>
+                <span>Bottom of Structure</span>
+              </button>
+              <button id="bt-debris" type="button" class="choice-check-pill" role="checkbox" aria-checked="false" data-bottom-type="DEBRIS">
+                <span class="choice-check-box" aria-hidden="true"></span>
+                <span>Top of Debris</span>
+              </button>
             </div>
           </div>
         </div>
@@ -1733,6 +1825,13 @@
 
         <div class="field">
           <label for="f-notes">Notes (Long notes automatically continue onto Supplemental PDF pages)</label>
+          <div id="quick-notes-chips" class="quick-notes-bar" role="group" aria-label="Quick pre-filled notes">
+            <label class="check-pill quick-note-chip"><input id="qn-no-visible-pipes" type="checkbox" data-quick-note="No Visible Pipes" /> No Visible Pipes</label>
+            <label class="check-pill quick-note-chip"><input id="qn-no-other-visible-pipes" type="checkbox" data-quick-note="No Other Visible Pipes" /> No Other Visible Pipes</label>
+            <label class="check-pill quick-note-chip"><input id="qn-full-of-debris" type="checkbox" data-quick-note="Full of Debris" /> Full of Debris</label>
+            <label class="check-pill quick-note-chip"><input id="qn-full-of-water" type="checkbox" data-quick-note="Full of Water" /> Full of Water</label>
+            <label class="check-pill quick-note-chip"><input id="qn-lid-stuck" type="checkbox" data-quick-note="Lid Stuck / Buried" /> Lid Stuck / Buried</label>
+          </div>
           <textarea id="f-notes" class="textarea" placeholder="Additional field notes, obstructions, condition, access issues, etc."></textarea>
         </div>
       </section>
@@ -1969,7 +2068,7 @@
         Runs strictly in isolated memory — never writes to your real jobs database.
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:6px;">
-        <button id="dev-run-unit" type="button" class="btn btn-primary btn-sm">Run 9 Core Unit Tests</button>
+        <button id="dev-run-unit" type="button" class="btn btn-primary btn-sm">Run 10 Core Unit Tests</button>
         <button id="dev-bench-50" type="button" class="btn btn-outline btn-sm">PDF Bench: 50 Structs</button>
         <button id="dev-bench-100" type="button" class="btn btn-outline btn-sm">PDF Bench: 100 Structs</button>
         <button id="dev-bench-200" type="button" class="btn btn-outline btn-sm">PDF Bench: 200 Structs</button>
@@ -2008,6 +2107,19 @@
       const PHOTO_THUMB_DIM = 360;
       const PHOTO_TAGS = ['Cover / Lid', 'Interior / Invert', 'Area / Context', 'Condition / Issue', 'Other'];
       const PHOTO_TAG_SET = new Set(PHOTO_TAGS);
+      const BOTTOM_TYPES = ['SUMP', 'BOTTOM', 'DEBRIS'];
+      const BOTTOM_TYPE_SET = new Set(BOTTOM_TYPES);
+      const QUICK_NOTE_PHRASES = [
+        'No Visible Pipes',
+        'No Other Visible Pipes',
+        'Full of Debris',
+        'Full of Water',
+        'Lid Stuck / Buried'
+      ];
+      const QUICK_NOTE_EXCLUSIONS = {
+        'No Visible Pipes': ['No Other Visible Pipes'],
+        'No Other Visible Pipes': ['No Visible Pipes']
+      };
       const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
       const STRUCT_TYPE_SET = new Set([
@@ -2168,6 +2280,7 @@
           rim: '',
           wse: '',
           sump: '',
+          bottomType: 'SUMP',
           pipes: Array.from({ length: 6 }, createEmptyPipe),
           adjRings: '',
           adjRingsOther: '',
@@ -2313,6 +2426,7 @@
         st.rim = raw.rim == null ? '' : String(raw.rim);
         st.wse = raw.wse == null ? '' : String(raw.wse);
         st.sump = raw.sump == null ? '' : String(raw.sump);
+        st.bottomType = normalizeBottomType(raw.bottomType);
 
         const rawType = String(raw.structureType || '').trim();
         const rawTypeOther = String(raw.structureTypeOther || '').trim();
@@ -2481,6 +2595,104 @@
         return st.barrelDia === 'Other' ? (st.barrelDiaOther || '').trim() : st.barrelDia;
       }
 
+      function normalizeBottomType(raw) {
+        const up = String(raw == null ? '' : raw).trim().toUpperCase();
+        return BOTTOM_TYPE_SET.has(up) ? up : 'SUMP';
+      }
+
+      function getBottomEditorLabel(bt) {
+        const t = normalizeBottomType(bt);
+        if (t === 'BOTTOM') return 'Bottom of Struct. (MD ft)';
+        if (t === 'DEBRIS') return 'Top of Debris (MD ft)';
+        return 'SUMP (MD ft)';
+      }
+
+      function getBottomElevLabel(bt) {
+        const t = normalizeBottomType(bt);
+        if (t === 'BOTTOM') return 'Bot. Elev (ft)';
+        if (t === 'DEBRIS') return 'Debris Elev (ft)';
+        return 'SUMP Elev (ft)';
+      }
+
+      function getBottomPdfLabel(bt) {
+        const t = normalizeBottomType(bt);
+        if (t === 'BOTTOM') return 'BOT. STR (ft):';
+        if (t === 'DEBRIS') return 'TOP DEBRIS (ft):';
+        return 'SUMP (ft):';
+      }
+
+      function getBottomFullLabel(bt) {
+        const t = normalizeBottomType(bt);
+        if (t === 'BOTTOM') return 'Bottom of Structure';
+        if (t === 'DEBRIS') return 'Top of Debris';
+        return 'Sump';
+      }
+
+      function displayBottomTypeForCSV(st) {
+        if (!st) return '';
+        const t = normalizeBottomType(st.bottomType);
+        if (t === 'BOTTOM') return 'Bottom of Structure';
+        if (t === 'DEBRIS') return 'Top of Debris';
+        return String(st.sump == null ? '' : st.sump).trim() !== '' ? 'Sump' : '';
+      }
+
+      function escapeRegex(str) {
+        return String(str == null ? '' : str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      function noteHasQuickPhrase(notes, phrase) {
+        const raw = String(notes == null ? '' : notes);
+        if (!raw.trim() || !phrase) return false;
+        const escaped = escapeRegex(phrase);
+        const re = new RegExp('(^|[;\\n\\r,]\\s*)' + escaped + '(?=\\s*([;\\n\\r,]|$))', 'i');
+        return re.test(raw);
+      }
+
+      function removeQuickPhraseFromNote(notes, phrase) {
+        const raw = String(notes == null ? '' : notes);
+        if (!raw.trim() || !phrase) return raw;
+        const escaped = escapeRegex(phrase);
+        const exactRe = new RegExp('^' + escaped + '$', 'i');
+        const lines = raw.split(/\r?\n/);
+        const cleanedLines = [];
+        lines.forEach(function (line) {
+          const parts = line.split(';');
+          const kept = [];
+          parts.forEach(function (seg) {
+            const trimmed = seg.trim();
+            if (!trimmed) return;
+            if (exactRe.test(trimmed)) return;
+            kept.push(trimmed);
+          });
+          if (kept.length) {
+            cleanedLines.push(kept.join('; '));
+          }
+        });
+        return cleanedLines.join('\n');
+      }
+
+      function toggleQuickNotePhrase(notes, phrase, checked) {
+        let out = String(notes == null ? '' : notes);
+        if (!checked) {
+          return removeQuickPhraseFromNote(out, phrase);
+        }
+        const conflicts = QUICK_NOTE_EXCLUSIONS[phrase] || [];
+        conflicts.forEach(function (other) {
+          out = removeQuickPhraseFromNote(out, other);
+        });
+        if (noteHasQuickPhrase(out, phrase)) return out;
+        const trimmed = out.replace(/[;\s]+$/g, '');
+        return trimmed ? (trimmed + '; ' + phrase) : phrase;
+      }
+
+      function noteSuppressesMissingPipes(notes) {
+        const raw = String(notes == null ? '' : notes);
+        if (!raw.trim()) return false;
+        return noteHasQuickPhrase(raw, 'No Visible Pipes') ||
+          noteHasQuickPhrase(raw, 'Lid Stuck / Buried') ||
+          /\bno\s+visible\s+pipes\b|\blid\s+stuck\s*\/\s*buried\b/i.test(raw);
+      }
+
       function isPipePopulated(p) {
         return !!(p && (p.dir || p.dirTo || p.dirOther || p.invert || p.size || p.sizeOther || p.material || p.materialOther));
       }
@@ -2493,12 +2705,12 @@
       function isBlankStructure(st) {
         if (!st) return true;
         if (
-          String(st.structureId || '').trim() ||
-          String(st.location || '').trim() ||
-          String(st.rim || '').trim() ||
-          String(st.wse || '').trim() ||
-          String(st.sump || '').trim() ||
-          String(st.notes || '').trim()
+          String(st.structureId == null ? '' : st.structureId).trim() !== '' ||
+          String(st.location == null ? '' : st.location).trim() !== '' ||
+          String(st.rim == null ? '' : st.rim).trim() !== '' ||
+          String(st.wse == null ? '' : st.wse).trim() !== '' ||
+          String(st.sump == null ? '' : st.sump).trim() !== '' ||
+          String(st.notes == null ? '' : st.notes).trim() !== ''
         ) {
           return false;
         }
@@ -2568,6 +2780,8 @@
         if (!st) return { warnings: warnings, reminders: reminders, badFields: badFields, isDuplicateId: false };
 
         const sumpVal = num(st.sump);
+        const bottomType = normalizeBottomType(st.bottomType);
+        const bottomWarnLbl = bottomType === 'SUMP' ? 'SUMP' : getBottomFullLabel(bottomType);
         const barrelIn = parseBarrelInches(st);
         const isTopOfPipe = isTopOfPipeStructure(st);
 
@@ -2575,7 +2789,7 @@
         if (!String(st.structureId || '').trim()) reminders.push('Missing Structure ID');
         if (!String(st.location || '').trim()) reminders.push('Missing Location');
         if (!String(st.rim || '').trim()) reminders.push('Missing Rim Elevation');
-        if (countPopulatedPipes(st) === 0) {
+        if (countPopulatedPipes(st) === 0 && !noteSuppressesMissingPipes(st.notes)) {
           reminders.push(isTopOfPipe ? 'No top of pipe measurements entered' : 'No pipe inverts entered');
         }
         // Gentle non-blocking reminder if Top (Cone/Flat) is empty on a Manhole (never nag about Flowline)
@@ -2583,12 +2797,15 @@
         if (isManholeType && !st.cone && !st.flat) {
           reminders.push('Top (Cone / Flat) not selected');
         }
+        if (bottomType === 'DEBRIS' && !/debris/i.test(String(st.notes || ''))) {
+          reminders.push('Bottom set to Top of Debris (consider noting debris in Notes)');
+        }
 
         // Numeric & depth validations
         const checks = [
           ['f-rim', 'Rim elevation', st.rim, true],
           ['f-wse', 'WSE measure down', st.wse, false],
-          ['f-sump', 'SUMP measure down', st.sump, false]
+          ['f-sump', bottomWarnLbl + ' measure down', st.sump, false]
         ];
         (st.pipes || []).forEach(function (p, i) {
           checks.push(['pipe-inv-' + i, 'Pipe ' + (i + 1) + (isTopOfPipe ? ' top of pipe' : ' invert'), p.invert, false]);
@@ -2597,9 +2814,9 @@
         checks.forEach(function (item) {
           const fieldId = item[0];
           const label = item[1];
-          const rawStr = String(item[2] || '').trim();
+          const rawStr = String(item[2] == null ? '' : item[2]).trim();
           const isRim = item[3];
-          if (!rawStr) return;
+          if (rawStr === '') return;
           const x = num(rawStr);
           if (isNaN(x)) {
             badFields[fieldId] = true;
@@ -2613,7 +2830,7 @@
             warnings.push(label + ' (' + x + ' ft) exceeds 30 ft down — check decimal.');
           }
           if (fieldId !== 'f-sump' && !isNaN(sumpVal) && x > sumpVal + 0.001) {
-            warnings.push(label + ' (' + x + ' ft) is deeper than SUMP (' + sumpVal + ' ft).');
+            warnings.push(label + ' (' + x + ' ft) is deeper than ' + bottomWarnLbl + ' (' + sumpVal + ' ft).');
           }
         });
 
@@ -4245,6 +4462,35 @@
         showValidationUI();
       }
 
+      function renderBottomTypeUI(bt) {
+        const cur = normalizeBottomType(bt);
+        const lbl = getBottomEditorLabel(cur);
+        const elevLbl = getBottomElevLabel(cur);
+        const lblEl = document.getElementById('lbl-sump');
+        const inputEl = document.getElementById('f-sump');
+        const elevLblEl = document.getElementById('calc-sump-elev-label');
+        if (lblEl) lblEl.textContent = lbl;
+        if (inputEl) inputEl.setAttribute('aria-label', lbl);
+        if (elevLblEl) elevLblEl.textContent = elevLbl;
+
+        const btns = document.querySelectorAll('#bottom-type-group [data-bottom-type]');
+        Array.prototype.forEach.call(btns, function (btn) {
+          const isSelected = btn.getAttribute('data-bottom-type') === cur;
+          btn.classList.toggle('is-checked', isSelected);
+          btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+          const box = btn.querySelector('.choice-check-box');
+          if (box) box.textContent = isSelected ? '\u2713' : '';
+        });
+      }
+
+      function syncQuickNoteChips(notesText) {
+        const chips = document.querySelectorAll('#quick-notes-chips input[data-quick-note]');
+        Array.prototype.forEach.call(chips, function (chk) {
+          const phrase = chk.getAttribute('data-quick-note') || '';
+          chk.checked = noteHasQuickPhrase(notesText, phrase);
+        });
+      }
+
       function renderEditor() {
         renderJobSelector();
         renderJobMetaStrip();
@@ -4266,10 +4512,12 @@
         typeOther.classList.toggle('hidden', st.structureType !== 'Other');
         document.getElementById('f-location').value = st.location || '';
 
-        // Elevations
+        // Elevations & Bottom Measure-Down Type
         document.getElementById('f-rim').value = st.rim || '';
         document.getElementById('f-wse').value = st.wse || '';
         document.getElementById('f-sump').value = st.sump || '';
+        st.bottomType = normalizeBottomType(st.bottomType);
+        renderBottomTypeUI(st.bottomType);
 
         // Pipe table (dynamic rows + Top of Pipe labels when applicable)
         renderPipeTable(st);
@@ -4285,7 +4533,7 @@
         barOther.value = st.barrelDiaOther || '';
         barOther.classList.toggle('hidden', st.barrelDia !== 'Other');
 
-        // Checkboxes
+        // Checkboxes & Quick Notes
         document.getElementById('chk-closed-lid').checked = !!st.closedLid;
         document.getElementById('chk-open-lid').checked = !!st.openLid;
         document.getElementById('chk-curb-lid').checked = !!st.curbLid;
@@ -4296,6 +4544,7 @@
         document.getElementById('chk-brick').checked = !!st.brick;
         document.getElementById('chk-flowline').checked = !!st.flowline;
         document.getElementById('f-notes').value = st.notes || '';
+        syncQuickNoteChips(st.notes || '');
 
         // Palm toggle button state
         const palmBtn = document.getElementById('btn-palm-mode');
@@ -4730,6 +4979,18 @@
             curBlocks.push({ type: 'structHdr', y: cy, text: titleStr });
             cy += 20;
 
+            // Display full Bottom Measure-Down Type phrase on Supplemental Sheet when Bottom of Structure or Top of Debris
+            const suppBt = normalizeBottomType(item.st.bottomType);
+            if (suppBt === 'BOTTOM' || suppBt === 'DEBRIS') {
+              const mdFmt = formatTwoDecimals(item.st.sump);
+              const mdEv = calcElev(item.st.rim, item.st.sump);
+              const btText = 'Bottom Measure-Down Type: ' + getBottomFullLabel(suppBt) +
+                (mdFmt !== '' ? (' (' + mdFmt + ' ft' + (mdEv !== '' ? ', Elev ' + mdEv + ' ft' : '') + ')') : '');
+              if (cy + 15 > suppBottomY) flushSuppPage();
+              curBlocks.push({ type: 'bottomMeta', y: cy, text: btText });
+              cy += 14;
+            }
+
             // Extra Pipes (rows 7+)
             if (item.extraPipes.length) {
               const isTop = isTopOfPipeStructure(item.st);
@@ -4920,7 +5181,7 @@
             }
             cy += skH;
 
-            // Row: WSE & SUMP (ft) (12.5 pt)
+            // Row: WSE & Bottom MD (SUMP / BOT. STR / TOP DEBRIS) (12.5 pt)
             const wseH = 12.5;
             pdf.setFillRGB(0.97, 0.98, 0.99);
             pdf.rect(qx, cy, qW, wseH, 'F');
@@ -4932,13 +5193,15 @@
             const sumpFmt = formatTwoDecimals(s.sump);
             const wseEv = calcElev(s.rim, s.wse);
             const sumpEv = calcElev(s.rim, s.sump);
-            const wseVal = wseFmt ? wseFmt + (wseEv ? ' (' + wseEv + ')' : '') : '';
-            const sumpVal = sumpFmt ? sumpFmt + (sumpEv ? ' (' + sumpEv + ')' : '') : '';
+            const wseVal = wseFmt !== '' ? wseFmt + (wseEv !== '' ? ' (' + wseEv + ')' : '') : '';
+            const sumpVal = sumpFmt !== '' ? sumpFmt + (sumpEv !== '' ? ' (' + sumpEv + ')' : '') : '';
+            const bottomPdfLbl = isBlank ? 'SUMP (ft):' : getBottomPdfLabel(s.bottomType);
+            const bottomLblW = estimateTextWidthPt(bottomPdfLbl, 6.8, true);
 
             pdf.text('WSE (ft):', qx + 3, cy + 8.9, 6.8, true, 'left');
-            if (!isBlank) pdf.text(fitText(wseVal, qW / 2 - 40, 6.8, false), qx + qW / 2 - 3, cy + 8.9, 6.8, false, 'right');
-            pdf.text('SUMP (ft):', qx + qW / 2 + 3, cy + 8.9, 6.8, true, 'left');
-            if (!isBlank) pdf.text(fitText(sumpVal, qW / 2 - 44, 6.8, false), qx + qW - 3, cy + 8.9, 6.8, false, 'right');
+            if (!isBlank && wseVal !== '') pdf.text(fitText(wseVal, qW / 2 - 40, 6.8, false), qx + qW / 2 - 3, cy + 8.9, 6.8, false, 'right');
+            pdf.text(bottomPdfLbl, qx + qW / 2 + 3, cy + 8.9, 6.8, true, 'left');
+            if (!isBlank && sumpVal !== '') pdf.text(fitText(sumpVal, Math.max(36, qW / 2 - bottomLblW - 10), 6.8, false), qx + qW - 3, cy + 8.9, 6.8, false, 'right');
             cy += wseH;
 
             // Pipe Table (Header 11.0 pt + 6 Rows * 11.8 pt = 81.8 pt)
@@ -5113,6 +5376,9 @@
                 if (vi > 0) pdf.line(sx, blk.y, sx, blk.y + 15);
                 sx += sWidths[vi];
               });
+            } else if (blk.type === 'bottomMeta') {
+              pdf.setFillRGB(0, 0, 0);
+              pdf.text(fitText(blk.text, contentW - 12, 8.0, true), margin + 4, blk.y + 9.5, 8.0, true, 'left');
             } else if (blk.type === 'notesLabel') {
               pdf.setFillRGB(0, 0, 0);
               pdf.text(blk.text, margin + 4, blk.y + 9, 8.2, true, 'left');
@@ -5449,13 +5715,14 @@
           'RimElev_ft', 'WSE_MD_ft', 'WSE_Elev_ft', 'SUMP_MD_ft', 'SUMP_Elev_ft',
           'PipeRow', 'PipeMeasureRef', 'PipeDir', 'PipeMeasureMD_ft', 'PipeSize', 'PipeMaterial', 'PipeElev_ft',
           'AdjRings', 'BarrelDia', 'ClosedLid', 'OpenLid', 'CurbLid', 'BeeHive',
-          'TopCone', 'TopFlat', 'MatConc', 'MatBrick', 'Flowline', 'Notes'
+          'TopCone', 'TopFlat', 'MatConc', 'MatBrick', 'Flowline', 'Notes', 'Bottom_Type'
         ];
         const rows = [headers.join(',')];
 
         (job.structures || []).forEach(function (st) {
           const wseEv = calcElev(st.rim, st.wse);
           const sumpEv = calcElev(st.rim, st.sump);
+          const bottomTypeCsv = displayBottomTypeForCSV(st);
           const refLabel = isTopOfPipeStructure(st) ? 'Top of Pipe' : 'Invert';
           const populated = (st.pipes || []).filter(isPipePopulated);
           const list = populated.length ? populated : [createEmptyPipe()];
@@ -5470,7 +5737,7 @@
               displayAdjRings(st), displayBarrelDia(st),
               st.closedLid ? 'Y' : 'N', st.openLid ? 'Y' : 'N', st.curbLid ? 'Y' : 'N', st.beeHive ? 'Y' : 'N',
               st.cone ? 'Y' : 'N', st.flat ? 'Y' : 'N', st.conc ? 'Y' : 'N', st.brick ? 'Y' : 'N',
-              st.flowline ? 'Y' : 'N', st.notes
+              st.flowline ? 'Y' : 'N', st.notes, bottomTypeCsv
             ].map(csvCell).join(','));
           });
         });
@@ -6831,6 +7098,59 @@
             photoPathOk && decOk && ringOk && vecOk && blankOk && dateOk,
             'Job-first paths (' + fieldPhoto1 + ', ' + fieldPhotoSlash + '), 2-dec (5.00/5.50/12.20/3.90), 0"->/, W/E->+x E/W->-x N/S->+y S/N->-y WVV->null, blank filter & 12/03/2026 verified'
           );
+
+          // 10. Bottom Measure-Down Type, WSE=0.00 Safety, Quick-Notes Sync/Exclusion & Reminder Suppression
+          const legacyNoBt = normalizeStructure({ structureId: 'LEG-1', rim: '787.60', wse: '0' });
+          const btLegacyOk =
+            legacyNoBt.bottomType === 'SUMP' &&
+            getBottomEditorLabel('SUMP') === 'SUMP (MD ft)' &&
+            getBottomEditorLabel('BOTTOM') === 'Bottom of Struct. (MD ft)' &&
+            getBottomEditorLabel('DEBRIS') === 'Top of Debris (MD ft)' &&
+            getBottomPdfLabel('SUMP') === 'SUMP (ft):' &&
+            getBottomPdfLabel('BOTTOM') === 'BOT. STR (ft):' &&
+            getBottomPdfLabel('DEBRIS') === 'TOP DEBRIS (ft):' &&
+            getBottomFullLabel('SUMP') === 'Sump' &&
+            getBottomFullLabel('BOTTOM') === 'Bottom of Structure' &&
+            getBottomFullLabel('DEBRIS') === 'Top of Debris';
+          const wseZeroSt = createEmptyStructure('');
+          wseZeroSt.wse = '0';
+          const wseZeroOk =
+            formatTwoDecimals('0') === '0.00' &&
+            formatTwoDecimals('0.00') === '0.00' &&
+            calcElev('787.60', '0') === '787.60' &&
+            calcElev('787.60', '0.00') === '787.60' &&
+            isBlankStructure(wseZeroSt) === false;
+          let qn = 'Broken rim';
+          qn = toggleQuickNotePhrase(qn, 'No Visible Pipes', true);
+          const qnAppended = qn === 'Broken rim; No Visible Pipes';
+          qn = toggleQuickNotePhrase(qn, 'No Other Visible Pipes', true);
+          const qnSwapped = qn === 'Broken rim; No Other Visible Pipes' && !noteHasQuickPhrase(qn, 'No Visible Pipes');
+          qn = toggleQuickNotePhrase(qn, 'Lid Stuck / Buried', true);
+          const qnLidAdded = qn === 'Broken rim; No Other Visible Pipes; Lid Stuck / Buried';
+          qn = toggleQuickNotePhrase(qn, 'No Other Visible Pipes', false);
+          const qnRemovedClean = qn === 'Broken rim; Lid Stuck / Buried';
+          const qnOnlyCustom = toggleQuickNotePhrase(qn, 'Lid Stuck / Buried', false) === 'Broken rim';
+          const noPipesSt = createEmptyStructure('6001');
+          noPipesSt.location = 'Main St';
+          noPipesSt.rim = '787.60';
+          noPipesSt.cone = true;
+          noPipesSt.notes = 'No Visible Pipes; Full of Water';
+          const lidStuckSt = createEmptyStructure('6004');
+          lidStuckSt.location = 'Elm St';
+          lidStuckSt.rim = '786.10';
+          lidStuckSt.cone = true;
+          lidStuckSt.notes = 'Lid Stuck / Buried';
+          const noPipesChk = checkStructure(noPipesSt, { structures: [noPipesSt] });
+          const lidStuckChk = checkStructure(lidStuckSt, { structures: [lidStuckSt] });
+          const remSuppressOk =
+            !noPipesChk.reminders.some(function (r) { return /pipe/i.test(r); }) &&
+            !lidStuckChk.reminders.some(function (r) { return /pipe/i.test(r); });
+
+          assert(
+            '10. Bottom Type, WSE=0.00 Safety, Quick-Notes Sync & Reminder Suppression',
+            btLegacyOk && wseZeroOk && qnAppended && qnSwapped && qnLidAdded && qnRemovedClean && qnOnlyCustom && remSuppressOk,
+            'Legacy SUMP default, BOT. STR/TOP DEBRIS labels, WSE=0.00->787.60 & non-blank, quick-note append/swap/remove, and No Visible Pipes + Lid Stuck suppression verified'
+          );
         } catch (err) {
           failed++;
           lines.push('[ERROR] Unexpected test exception: ' + err.message);
@@ -7225,7 +7545,49 @@
         bindField('chk-conc', 'conc');
         bindField('chk-brick', 'brick');
         bindField('chk-flowline', 'flowline');
-        bindField('f-notes', 'notes');
+        bindField('f-notes', 'notes', function (st) {
+          syncQuickNoteChips(st.notes || '');
+          showValidationUI();
+          updateActiveSidebarCard();
+        });
+
+        // Mutually-exclusive Bottom Measure-Down Type checkboxes (Sump | Bottom of Structure | Top of Debris)
+        const btGroup = document.getElementById('bottom-type-group');
+        if (btGroup) {
+          btGroup.addEventListener('click', function (e) {
+            const btn = e.target.closest('[data-bottom-type]');
+            if (!btn) return;
+            const st = getActiveStructure();
+            if (!st) return;
+            const nextType = normalizeBottomType(btn.getAttribute('data-bottom-type'));
+            // Clicking an already-checked option keeps it checked
+            if (normalizeBottomType(st.bottomType) === nextType) return;
+            st.bottomType = nextType;
+            renderBottomTypeUI(nextType);
+            showValidationUI();
+            updateActiveSidebarCard();
+            saveDB();
+          });
+        }
+
+        // Quick-Tap Pre-Filled Notes Checkboxes (Non-destructive append/remove + mutual exclusion)
+        const qnGroup = document.getElementById('quick-notes-chips');
+        if (qnGroup) {
+          qnGroup.addEventListener('change', function (e) {
+            const chk = e.target;
+            if (!chk || !chk.hasAttribute('data-quick-note')) return;
+            const st = getActiveStructure();
+            if (!st) return;
+            const phrase = chk.getAttribute('data-quick-note');
+            st.notes = toggleQuickNotePhrase(st.notes || '', phrase, chk.checked);
+            const notesEl = document.getElementById('f-notes');
+            if (notesEl) notesEl.value = st.notes;
+            syncQuickNoteChips(st.notes);
+            showValidationUI();
+            updateActiveSidebarCard();
+            saveDB();
+          });
+        }
 
         // Advance focus smoothly when tapping Next/Enter on mobile numpads & keyboards
         const editorMain = document.querySelector('.editor-main');
